@@ -63,7 +63,8 @@ function emitirEvento(eventName, produto, opcoes = []) {
 }
 
 // Variáveis do Painel de Admin
-const SENHA_ADMIN = "jottav2025";
+// A senha do painel fica só no admin.html (conferida no servidor). Nunca escrever senha aqui.
+const SENHA_ADMIN = null;
 let editorCardapioTabela;
 let btnSalvarCardapio;
 
@@ -107,7 +108,7 @@ function rebindAdminElements() {
 
 function solicitarLogin() {
     const senha = prompt("Por favor, digite a senha de administrador:");
-    if (senha === SENHA_ADMIN) {
+    if (SENHA_ADMIN && senha === SENHA_ADMIN) {
         sessionStorage.setItem('adminAutenticado', 'true');
         alert("Acesso concedido!");
         window.location.reload();
