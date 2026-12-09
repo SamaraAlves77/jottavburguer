@@ -64,6 +64,23 @@
         opMarcarPendente();
     };
 
+    window.opCopiarHorarioSegunda = () => {
+        const dias = [...document.querySelectorAll('.op-dia')];
+        const seg = dias.find(d => d.dataset.dia === '1');
+        if (!seg || !seg.querySelector('.op-dia-aberto').checked) { setStatus('Ligue e preencha a segunda-feira primeiro.', 'erro'); return; }
+        const abre = seg.querySelector('.op-abre').value, fecha = seg.querySelector('.op-fecha').value;
+        const tem2 = !seg.querySelector('.op-turno2').hidden;
+        const abre2 = seg.querySelector('.op-abre2').value, fecha2 = seg.querySelector('.op-fecha2').value;
+        dias.forEach(d => {
+            if (d === seg || !d.querySelector('.op-dia-aberto').checked) return;
+            d.querySelector('.op-abre').value = abre; d.querySelector('.op-fecha').value = fecha;
+            d.querySelector('.op-turno2').hidden = !tem2;
+            d.querySelector('.op-turnos > .op-link').hidden = tem2;
+            d.querySelector('.op-abre2').value = abre2; d.querySelector('.op-fecha2').value = fecha2;
+        });
+        setStatus(`Horário ${abre}–${fecha} copiado para os dias abertos. Clique em "Salvar funcionamento".`, 'info');
+    };
+
     window.opSalvarFuncionamento = () => {
         const dias = {};
         document.querySelectorAll('.op-dia').forEach(el => {
@@ -306,7 +323,21 @@
         window.renderizarAdicionais = function () { renderAdicOriginal.apply(this, arguments); melhorarAdicionais(); };
     }
 
+    // ══════════ EXIBIÇÃO DE ESGOTADOS ══════════
+    function renderizarExibicao() {
+        const mostrar = configData.exibicao?.mostrar_esgotados === true;
+        document.querySelectorAll('input[name="op-esgotados"]').forEach(r => {
+            r.checked = (r.value === 'mostrar') === mostrar;
+        });
+    }
+    window.opSalvarExibicao = () => {
+        const v = document.querySelector('input[name="op-esgotados"]:checked')?.value || 'esconder';
+        configData.exibicao = Object.assign({}, configData.exibicao, { mostrar_esgotados: v === 'mostrar' });
+        salvarConfig();
+    };
+
     window.opRenderizarTudo = () => {
+        renderizarExibicao();
         renderizarFuncionamento();
         renderizarEntrega();
         renderizarCombo();
