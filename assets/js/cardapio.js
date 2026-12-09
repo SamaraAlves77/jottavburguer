@@ -209,18 +209,31 @@ async function carregarCardapioAdmin() {
     renderizarEditorCardapio();
 }
 
-// CORREÇÃO: Função auxiliar para gerar HTML de imagem com tratamento de erro
-function gerarImagemCard(item) {
+// Ícone mostrado quando o produto não tem foto (ou a foto não carrega)
+const ICONE_SEM_FOTO = {
+    'hamburgueres-artesanais': '🍔',
+    'combos-e-familia': '🍔',
+    'acompanhamentos': '🍟',
+    'bebidas': '🥤',
+    'adicionais-extras': '🧀'
+};
+
+function iconeSemFoto(categoriaId) {
+    return ICONE_SEM_FOTO[categoriaId] || '🍽️';
+}
+
+function gerarImagemCard(item, categoriaId) {
+    const icone = iconeSemFoto(categoriaId);
+    const semFoto = `<div class="sem-imagem" aria-hidden="true">${icone}</div>`;
     if (item.imagem) {
         return `<img
             src="imagens/${item.imagem}"
             alt="${item.nome}"
             loading="lazy"
             decoding="async"
-            onerror="this.src='assets/img/hamburguer.png';this.style.objectFit='contain';this.style.padding='24px';this.style.mixBlendMode='screen';this.style.opacity='0.5'">`;
+            onerror="this.outerHTML='<div class=&quot;sem-imagem&quot; aria-hidden=&quot;true&quot;>${icone}</div>'">`;
     }
-    return `<img src="assets/img/hamburguer.png" alt="Sem imagem" loading="lazy"
-        style="width:100%;height:100%;object-fit:contain;padding:24px;mix-blend-mode:screen;opacity:0.45">`;
+    return semFoto;
 }
 
 function renderizarCardapio() {
@@ -281,7 +294,7 @@ function renderizarCardapio() {
                                     <span class="destaque-preco">R$ ${preco}</span>
                                     <button class="card-btn btn-adicionar destaque-btn"
                                         data-item-id="${item.id}" data-categoria-id="${item.secaoId}">
-                                        Adicionar 🛒
+                                        Adicionar
                                     </button>
                                 </div>
                             </div>
@@ -336,7 +349,7 @@ function renderizarCardapio() {
                     <div class="item-card ${emPromo ? 'em-promocao' : ''} ${badgeGrade ? 'destaque-grade' : ''}"
                         data-item-id="${item.id}" data-categoria-id="${secao.id}">
                         <div class="card-img-wrapper" data-badge="${badgeGrade}">
-                            ${gerarImagemCard(item)}
+                            ${gerarImagemCard(item, secao.id)}
                             ${emPromo ? `<div class="promo-tag">-${infoPromo.desconto}%</div>` : ''}
                         </div>
                         <div class="card-body">
@@ -480,7 +493,7 @@ function abrirComboModal() {
             <div class="combo-modal-footer">
                 <button class="combo-btn-cancel" onclick="fecharComboModal()">Cancelar</button>
                 <button class="combo-btn-add" id="combo-btn-add" disabled onclick="adicionarComboAoCarrinho()">
-                    Adicionar ao Carrinho 🛒
+                    Adicionar ao Carrinho
                 </button>
             </div>
         </div>
@@ -696,7 +709,7 @@ function abrirBatataModal() {
             <div class="combo-modal-footer">
                 <button class="combo-btn-cancel" onclick="fecharBatataModal()">Cancelar</button>
                 <button class="combo-btn-add" onclick="adicionarBatataAoCarrinho()">
-                    Adicionar ao Carrinho 🛒
+                    Adicionar ao Carrinho
                 </button>
             </div>
         </div>
@@ -754,7 +767,7 @@ function adicionarBatataAoCarrinho() {
     carrinho.push({
         id: 'batata-' + Date.now(),
         nome: '🍟 ' + batataBase.nome + (adics.length ? ' + ' + adics.map(a => a.nome).join(', ') : ''),
-        preco: total,
+        preco: batataBase.preco || 0, // preço base; o total com adicionais fica em precoTotal
         precoTotal: total,
         quantidade: 1,
         adicionais: adics
@@ -1001,13 +1014,20 @@ function handleAdicionarAoCarrinho(event) {
     if (!item) return;
 
     if (CATEGORIAS_CUSTOMIZAVEIS.includes(categoriaId)) {
-        itemEmCustomizacao = { ...item, categoriaId: categoriaId };
-        setupCustomizacaoModal(item);
+        // Usa o preço com promoção (se houver) também no item montado
+        const infoPromo = calcularPrecoComPromocao(item, categoriaId);
+        itemEmCustomizacao = {
+            ...item,
+            preco: infoPromo.preco,
+            precoOriginal: infoPromo.emPromocao ? item.preco : null,
+            categoriaId: categoriaId
+        };
+        setupCustomizacaoModal(itemEmCustomizacao);
         if (typeof mostrarModal === 'function' && typeof customizacaoModal !== 'undefined') {
             mostrarModal(customizacaoModal, true);
         }
     } else {
-        adicionarItemSimplesAoCarrinho(item);
+        adicionarItemSimplesAoCarrinho(item, categoriaId);
         if (typeof showNotification === 'function') showNotification("Item adicionado ao carrinho!");
         if (typeof pulseFab === 'function') pulseFab();
     }
@@ -1022,14 +1042,22 @@ const UPSELL_MAP = {
 };
 
 const UPSELL_MENSAGENS = {
-    'acompanhamentos': (nome) => `Seu ${nome} combina com batata crocante 🍟`,
+    'acompanhamentos': () => `Que tal uma batata crocante? 🍟`,
     'bebidas': (nome) => `Complete o pedido com uma bebida gelada 🥤`,
     'hamburgueres-artesanais': () => `Aproveite e monte um combo 🍔`,
 };
 
+const upsellJaMostrado = new Set();
+
 function mostrarUpsell(categoriaId, nomeItem) {
     const sugestoes = UPSELL_MAP[categoriaId] || [];
     if (!sugestoes.length) return;
+    // Mostra no máximo uma vez por categoria em cada visita, para não incomodar
+    if (upsellJaMostrado.has(categoriaId)) return;
+    // Não sugere o que já está no carrinho
+    const catsNoCarrinho = new Set(carrinho.map(c => c._categoriaId).filter(Boolean));
+    if (sugestoes.every(c => catsNoCarrinho.has(c))) return;
+    upsellJaMostrado.add(categoriaId);
 
     const itens = sugestoes.flatMap(catId => {
         const sec = cardapioData.find(s => s.id === catId);
@@ -1056,12 +1084,13 @@ function mostrarUpsell(categoriaId, nomeItem) {
                 ${itens.map(item => {
                     const sec = cardapioData.find(s => s.itens.some(i => i.id === item.id));
                     const catId = sec?.id || '';
-                    const fotoSrc = item.imagem ? `imagens/${item.imagem}` : 'assets/img/hamburguer.png';
                     const preco = (item.preco||0).toFixed(2).replace('.', ',');
+                    const foto = item.imagem
+                        ? `<img src="imagens/${item.imagem}" alt="${item.nome}">`
+                        : `<div class="upsell-sem-foto" aria-hidden="true">${iconeSemFoto(catId)}</div>`;
                     return `
                     <div class="upsell-item">
-                        <img src="${fotoSrc}" alt="${item.nome}"
-                            onerror="this.src='assets/img/hamburguer.png'">
+                        ${foto}
                         <div class="upsell-item-body">
                             <div class="upsell-item-nome">${item.nome}</div>
                             <div class="upsell-item-preco">+ R$ ${preco}</div>
@@ -1125,6 +1154,7 @@ function adicionarItemSimplesAoCarrinho(item, categoriaId) {
     } else {
         carrinho.push({
             ...item,
+            _categoriaId: categoriaId,
             preco: precoFinal,
             precoOriginal: _infoPromo.emPromocao ? item.preco : null,
             quantidade: 1
@@ -1245,6 +1275,7 @@ function adicionarItemCustomizadoAoCarrinho() {
 
     carrinho.push({
         ...itemEmCustomizacao,
+        _categoriaId: itemEmCustomizacao.categoriaId,
         adicionais: adicionaisSelecionados,
         precoTotal: precoFinal,
         quantidade: 1
@@ -1259,4 +1290,6 @@ function adicionarItemCustomizadoAoCarrinho() {
     if (typeof updateContadorCarrinho === 'function') updateContadorCarrinho();
     if (typeof showNotification === 'function') showNotification(`${nomeItem} adicionado ao carrinho!`);
     if (typeof pulseFab === 'function') pulseFab();
+    const catId = carrinho[carrinho.length - 1]._categoriaId;
+    setTimeout(() => mostrarUpsell(catId, nomeItem), 900);
 }

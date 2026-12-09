@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cardápio Virtual</title>
     <!-- Favicon com o hamburguer pixel art -->
-    <link rel="icon" type="image/png" href="hamburguer.png">
+    <link rel="icon" type="image/png" href="assets/img/hamburguer.png">
     <link rel="stylesheet" href="assets/css/tema.css">
     <link rel="stylesheet" href="assets/css/index.css">
 </head>
@@ -57,7 +57,8 @@ async function carregarLanding() {
         if (r.ok) cfg = await r.json();
     } catch(e) {}
 
-    const est    = cfg?.estabelecimento || {};
+    // O config.json guarda os dados da loja em "negocio" (nome antigo: "estabelecimento")
+    const est    = cfg?.negocio || cfg?.estabelecimento || {};
     const land   = cfg?.landing || {};
     const botoes = land.botoes || [
         { tipo: 'instagram', texto: 'Instagram', link: '#', ativo: true },

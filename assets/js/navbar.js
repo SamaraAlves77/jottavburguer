@@ -159,6 +159,9 @@ function setupNavbarEventListeners() {}
         });
 
         container.appendChild(carrinhoBtn || criarAbaCarrinho());
+
+        // Mostra já o número de itens (ex.: carrinho salvo de outra visita)
+        if (typeof updateContadorCarrinho === 'function') updateContadorCarrinho();
     }
 
     function setAbaAtiva(alvo) {

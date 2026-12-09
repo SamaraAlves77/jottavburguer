@@ -689,3 +689,10 @@ footer {
     #main-content-container { padding: 24px 0 20px; }
     .cardapio-grid { gap: 18px; }
 }
+
+/* Produto sem foto: ícone da categoria em vez do desenho de hambúrguer */
+.sem-imagem { flex-direction: column; gap: 4px; font-size: 2.4em; }
+.upsell-sem-foto {
+    width: 100%; height: 85px; display: flex; align-items: center; justify-content: center;
+    font-size: 2em; background: var(--bg-layer2);
+}

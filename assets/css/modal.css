@@ -456,3 +456,20 @@
     .modal-content { max-height: 95vh; }
     .carrinho-itens { max-height: 30vh; }
 }
+
+/* Quantidade no carrinho (− 1 +) */
+.item-controles { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.qtd-controle {
+    display: flex; align-items: center;
+    border: 1px solid var(--border-soft, rgba(255,255,255,.12));
+    border-radius: 22px; overflow: hidden;
+}
+.qtd-btn {
+    width: 44px; height: 44px;
+    background: none; border: none; cursor: pointer;
+    color: var(--text-color, #fff); font-size: 1.25em; font-weight: 700; line-height: 1;
+}
+.qtd-btn:active { background: rgba(255,255,255,.08); }
+.qtd-valor { min-width: 22px; text-align: center; font-weight: 700; }
+.carrinho-item .item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.carrinho-item .remover-item { width: 44px; height: 44px; }

@@ -348,3 +348,8 @@
 /* ══════════════════════════════════════
    RESIZE: oculta/mostra tab bar
 ══════════════════════════════════════ */
+
+/* Ícones Font Awesome: o tema.css antigo força a fonte do texto em tudo (* { ... !important }),
+   o que fazia os ícones aparecerem como um quadrado vazio. */
+.fa, .fas, .fa-solid { font-family: "Font Awesome 6 Free" !important; font-weight: 900; }
+.fab, .fa-brands { font-family: "Font Awesome 6 Brands" !important; font-weight: 400; }
