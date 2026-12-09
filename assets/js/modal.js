@@ -65,13 +65,10 @@ function renderizarCarrinho() {
         itemDiv.classList.add('carrinho-item');
         itemDiv.setAttribute('data-index', index);
 
-        let adicionaisHTML = '';
-        if (item.adicionais && item.adicionais.length > 0) {
-            const adicionaisStr = item.adicionais.map(add =>
-                `<span>+ ${add.nome} (R$ ${formatarMoeda(add.preco)})</span>`
-            ).join('');
-            adicionaisHTML = `<div class="item-adicionais">${adicionaisStr}</div>`;
-        }
+        const linhas = detalhesItem(item);
+        const adicionaisHTML = linhas.length
+            ? `<div class="item-adicionais">${linhas.map(l => `<span>${escHtml(l)}</span>`).join('')}</div>`
+            : '';
 
         itemDiv.innerHTML = `
             <div class="item-info">
@@ -92,6 +89,78 @@ function renderizarCarrinho() {
     });
 
     carrinhoTotalSpan.textContent = formatarMoeda(totalCarrinho);
+    atualizarResumoPedido();
+}
+
+function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Linhas de detalhe de um item: escolhas, adicionais (com quantidade) e o que retirar
+function detalhesItem(item) {
+    const linhas = [];
+    (item.escolhas || []).forEach(e => {
+        linhas.push(`${e.grupo}: ${e.opcao}${e.preco ? ` (+ R$ ${formatarMoeda(e.preco)})` : ''}`);
+    });
+    (item.adicionais || []).forEach(a => {
+        const q = a.qtd || 1;
+        linhas.push(`+ ${q > 1 ? q + 'x ' : ''}${a.nome} (R$ ${formatarMoeda((a.preco || 0) * q)})`);
+    });
+    (item.remover || []).forEach(r => linhas.push(`Sem ${String(r).toLowerCase()}`));
+    return linhas;
+}
+
+function subtotalCarrinho() {
+    return (carrinho || []).reduce((s, i) => s + (i.precoTotal ?? i.preco ?? 0) * (i.quantidade || 1), 0);
+}
+
+function bairroAtual() {
+    const sel = document.getElementById('bairro-select');
+    const txt = document.getElementById('bairro-cliente');
+    if (sel && !sel.hidden && sel.value && sel.value !== '__outro__') return sel.value;
+    return txt ? txt.value.trim() : '';
+}
+
+// Resumo: produtos + entrega + total, e dicas (grátis acima, pedido mínimo)
+function atualizarResumoPedido() {
+    const cfg = window.siteConfig || {};
+    const subtotal = subtotalCarrinho();
+    const ehEntrega = tipoRecebimento === 'entrega';
+    const el = id => document.getElementById(id);
+    if (!el('resumo-pedido')) return;
+
+    el('resumo-produtos').textContent = 'R$ ' + formatarMoeda(subtotal);
+    let total = subtotal, textoEntrega = '';
+    const dicas = [];
+    let taxa = { valor: 0 };
+
+    if (ehEntrega && window.Loja) {
+        taxa = Loja.calcularTaxa(cfg, subtotal, bairroAtual());
+        if (taxa.valor === null) textoEntrega = (taxa.texto || 'a combinar').toLowerCase();
+        else if (taxa.valor === 0) textoEntrega = 'Grátis';
+        else { textoEntrega = 'R$ ' + formatarMoeda(taxa.valor); total += taxa.valor; }
+        const ce = Loja.cfgEntrega(cfg);
+        if (ce.gratisAcima > 0 && subtotal < ce.gratisAcima) {
+            dicas.push(`Faltam R$ ${formatarMoeda(ce.gratisAcima - subtotal)} para a entrega grátis.`);
+        }
+    }
+    el('resumo-linha-entrega').hidden = !ehEntrega;
+    el('resumo-entrega').textContent = textoEntrega;
+    el('resumo-total').textContent = 'R$ ' + formatarMoeda(total) + (ehEntrega && taxa.valor === null ? ' + entrega' : '');
+
+    if (window.Loja) {
+        const ce = Loja.cfgEntrega(cfg);
+        const valeMinimo = ce.pedidoMinimo > 0 && (ehEntrega || !ce.minimoSoEntrega);
+        if (valeMinimo && subtotal < ce.pedidoMinimo) {
+            dicas.push(`Pedido mínimo${ce.minimoSoEntrega ? ' para entrega' : ''}: R$ ${formatarMoeda(ce.pedidoMinimo)}. Faltam R$ ${formatarMoeda(ce.pedidoMinimo - subtotal)}.`);
+        }
+    }
+    el('resumo-dica').textContent = dicas.join(' ');
+
+    // Aviso "verifique a taxa com a atendente" só quando a taxa é a combinar
+    const aviso = el('aviso-taxa-entrega');
+    if (aviso) aviso.hidden = !(ehEntrega && taxa.valor === null && !taxa.naoEntrega);
+    return { subtotal, taxa, total };
 }
 
 function alterarQuantidade(index, delta) {
@@ -217,10 +286,44 @@ function aplicarTipoRecebimento(tipo) {
     });
     const ehEntrega = tipoRecebimento === 'entrega';
     const camposEntrega = document.getElementById('campos-entrega');
-    const avisoTaxa = document.getElementById('aviso-taxa-entrega');
     if (camposEntrega) camposEntrega.hidden = !ehEntrega;
-    if (avisoTaxa) avisoTaxa.hidden = !ehEntrega;
     if (!ehEntrega) { limparErro('erro-bairro'); limparErro('erro-endereco'); }
+    limparErro('erro-pedido');
+    atualizarResumoPedido();
+}
+
+// Liga/desliga entrega e retirada e monta a lista de bairros, conforme o painel
+function configurarEntrega() {
+    if (!window.Loja) return;
+    const ce = Loja.cfgEntrega(window.siteConfig);
+    const btnEntrega = document.querySelector('.tipo-btn[data-tipo="entrega"]');
+    const btnRetirada = document.querySelector('.tipo-btn[data-tipo="retirada"]');
+    const grupo = document.querySelector('.tipo-recebimento');
+    if (btnEntrega) btnEntrega.hidden = !ce.entrega;
+    if (btnRetirada) btnRetirada.hidden = !ce.retirada;
+    if (grupo) grupo.classList.toggle('uma-opcao', !(ce.entrega && ce.retirada));
+    if (!ce.entrega && ce.retirada) tipoRecebimento = 'retirada';
+    if (ce.entrega && !ce.retirada) tipoRecebimento = 'entrega';
+
+    const sel = document.getElementById('bairro-select');
+    const txt = document.getElementById('bairro-cliente');
+    if (sel && txt && ce.modo === 'bairro' && ce.bairros.length) {
+        const ordenados = [...ce.bairros].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        sel.innerHTML = '<option value="">Escolha o seu bairro</option>' +
+            ordenados.map(b => `<option value="${escHtml(b.nome)}">${escHtml(b.nome)} — ${Number(b.taxa) ? 'R$ ' + formatarMoeda(b.taxa) : 'grátis'}</option>`).join('') +
+            '<option value="__outro__">Meu bairro não está na lista</option>';
+        sel.hidden = false;
+        txt.hidden = true;
+        txt.placeholder = 'Digite o nome do seu bairro';
+        sel.addEventListener('change', () => {
+            const outro = sel.value === '__outro__';
+            txt.hidden = !outro;
+            if (outro) txt.focus();
+            sel.classList.remove('campo-invalido'); limparErro('erro-bairro');
+            atualizarResumoPedido();
+        });
+    }
+    if (txt) txt.addEventListener('input', atualizarResumoPedido);
 }
 
 function mostrarErro(idErro, idCampo, texto) {
@@ -240,7 +343,7 @@ function setupCheckout() {
         btn.addEventListener('click', () => aplicarTipoRecebimento(btn.dataset.tipo));
     });
     // O erro some assim que o cliente corrige o campo
-    [['nome-cliente','erro-nome'], ['bairro-cliente','erro-bairro'],
+    [['nome-cliente','erro-nome'], ['bairro-cliente','erro-bairro'], ['bairro-select','erro-bairro'],
      ['endereco-cliente','erro-endereco'], ['forma-pagamento','erro-pagamento']].forEach(([idCampo, idErro]) => {
         const campo = document.getElementById(idCampo);
         if (!campo) return;
@@ -250,7 +353,7 @@ function setupCheckout() {
         // Confere ao sair do campo (só se o cliente já mexeu nele)
         campo.addEventListener('blur', () => {
             if (!campo.dataset.tocado) return;
-            if (idCampo === 'bairro-cliente' || idCampo === 'endereco-cliente') {
+            if (idCampo === 'bairro-cliente' || idCampo === 'endereco-cliente' || idCampo === 'bairro-select') {
                 if (tipoRecebimento !== 'entrega') return;
             }
             if (!campo.value.trim()) {
@@ -258,6 +361,7 @@ function setupCheckout() {
                     'nome-cliente': 'Digite seu nome.',
                     'bairro-cliente': 'Digite o bairro para a entrega.',
                     'endereco-cliente': 'Digite rua e número para a entrega.',
+                    'bairro-select': 'Escolha o seu bairro.',
                     'forma-pagamento': 'Escolha como vai pagar.'
                 };
                 mostrarErro(idErro, idCampo, textos[idCampo]);
@@ -278,6 +382,7 @@ function setupCheckout() {
     const concluir = document.getElementById('btn-concluir-pedido');
     if (concluir) concluir.addEventListener('click', concluirPedido);
 
+    configurarEntrega();
     aplicarTipoRecebimento(tipoRecebimento);
 }
 
@@ -294,12 +399,42 @@ function mostrarTelaEnviado(mostrar) {
 
 function validarPedido(nome, bairro, endereco, pagamento) {
     const faltando = [];
+    limparErro('erro-pedido');
     if (!nome) { mostrarErro('erro-nome', 'nome-cliente', 'Digite seu nome.'); faltando.push('nome-cliente'); }
     if (tipoRecebimento === 'entrega') {
-        if (!bairro) { mostrarErro('erro-bairro', 'bairro-cliente', 'Digite o bairro para a entrega.'); faltando.push('bairro-cliente'); }
+        const sel = document.getElementById('bairro-select');
+        const usandoLista = sel && !sel.hidden && sel.value !== '__outro__';
+        if (!bairro) {
+            const campo = usandoLista ? 'bairro-select' : 'bairro-cliente';
+            mostrarErro('erro-bairro', campo, usandoLista ? 'Escolha o seu bairro.' : 'Digite o bairro para a entrega.');
+            faltando.push(campo);
+        } else if (window.Loja && Loja.calcularTaxa(window.siteConfig, subtotalCarrinho(), bairro).naoEntrega) {
+            mostrarErro('erro-bairro', usandoLista ? 'bairro-select' : 'bairro-cliente', 'Ainda não entregamos nesse bairro. Você pode escolher "Retirar no local".');
+            faltando.push(usandoLista ? 'bairro-select' : 'bairro-cliente');
+        }
         if (!endereco) { mostrarErro('erro-endereco', 'endereco-cliente', 'Digite rua e número para a entrega.'); faltando.push('endereco-cliente'); }
     }
     if (!pagamento) { mostrarErro('erro-pagamento', 'forma-pagamento', 'Escolha como vai pagar.'); faltando.push('forma-pagamento'); }
+    // Pedido mínimo e horário (só depois dos campos, para não confundir)
+    if (!faltando.length && window.Loja) {
+        const ce = Loja.cfgEntrega(window.siteConfig);
+        const sub = subtotalCarrinho();
+        const valeMinimo = ce.pedidoMinimo > 0 && (tipoRecebimento === 'entrega' || !ce.minimoSoEntrega);
+        if (valeMinimo && sub < ce.pedidoMinimo) {
+            document.getElementById('erro-pedido').textContent =
+                `O pedido mínimo${ce.minimoSoEntrega ? ' para entrega' : ''} é R$ ${formatarMoeda(ce.pedidoMinimo)}. Faltam R$ ${formatarMoeda(ce.pedidoMinimo - sub)}.`;
+            return false;
+        }
+        const sit = Loja.situacao(window.siteConfig);
+        const aceita = window.siteConfig?.funcionamento?.aceita_fora_horario === true;
+        // "Fechar a loja agora" sempre bloqueia; fora do horário depende da opção do painel
+        if (!sit.aberto && (!aceita || sit.motivo === 'pausa')) {
+            document.getElementById('erro-pedido').textContent = sit.motivo === 'pausa'
+                ? (sit.texto || 'Estamos fechados no momento.')
+                : `Estamos fechados agora.${sit.proximo ? ' Abrimos ' + sit.proximo + '.' : ''} Seu carrinho fica guardado.`;
+            return false;
+        }
+    }
     if (faltando.length) {
         const primeiro = document.getElementById(faltando[0]);
         if (primeiro) { primeiro.scrollIntoView({ behavior: 'smooth', block: 'center' }); primeiro.focus({ preventScroll: true }); }
@@ -322,7 +457,7 @@ function finalizarPedido() {
 
     const ehEntrega = tipoRecebimento === 'entrega';
     const nome = nomeInput ? nomeInput.value.trim() : '';
-    const bairro = (ehEntrega && bairroInput) ? bairroInput.value.trim() : '';
+    const bairro = ehEntrega ? bairroAtual() : '';
     const endereco = (ehEntrega && enderecoInput) ? enderecoInput.value.trim() : '';
     // Usa o texto da opção (com acento), ex.: "Cartão de Débito"
     const pagamento = (pagamentoSelect && pagamentoSelect.value)
@@ -368,30 +503,48 @@ function finalizarPedido() {
         const totalItem = precoComAdicionais * item.quantidade;
         totalPedido += totalItem;
 
-        if (item.adicionais && item.adicionais.length > 0) {
+        const temDetalhe = (item.escolhas || []).length || (item.adicionais || []).length || (item.remover || []).length;
+        if (temDetalhe) {
             mensagem += `*${index + 1}. ${item.nome}* (x${item.quantidade})\n`;
             mensagem += `   Preço base: R$ ${formatarMoeda(precoBase)}\n`;
-            item.adicionais.forEach(add => {
-                mensagem += `   ➕ ${add.nome}: R$ ${formatarMoeda(add.preco)}\n`;
+            (item.escolhas || []).forEach(e => {
+                mensagem += `   ▸ ${e.grupo}: *${e.opcao}*${e.preco ? ` (+ R$ ${formatarMoeda(e.preco)})` : ''}\n`;
             });
+            (item.adicionais || []).forEach(add => {
+                const q = add.qtd || 1;
+                mensagem += `   ➕ ${q > 1 ? q + 'x ' : ''}${add.nome}: R$ ${formatarMoeda((add.preco || 0) * q)}\n`;
+            });
+            (item.remover || []).forEach(r => { mensagem += `   🚫 *SEM ${String(r).toUpperCase()}*\n`; });
             mensagem += `   💰 Subtotal: *R$ ${formatarMoeda(totalItem)}*\n\n`;
         } else {
             mensagem += `*${index + 1}. ${item.nome}* (x${item.quantidade}) — R$ ${formatarMoeda(totalItem)}\n\n`;
         }
     });
 
+    const taxaInfo = (ehEntrega && window.Loja) ? Loja.calcularTaxa(window.siteConfig, totalPedido, bairro) : { valor: null };
     mensagem += `${SEP}\n`;
-    mensagem += `${LBL_TOTAL} R$ ${formatarMoeda(totalPedido)}\n`;
+    if (ehEntrega && taxaInfo.valor !== null) {
+        mensagem += `🧾 *Produtos:* R$ ${formatarMoeda(totalPedido)}\n`;
+        mensagem += `🛵 *Entrega (${bairro}):* ${taxaInfo.valor ? 'R$ ' + formatarMoeda(taxaInfo.valor) : 'Grátis'}\n`;
+        mensagem += `${LBL_TOTAL} R$ ${formatarMoeda(totalPedido + taxaInfo.valor)}\n`;
+    } else {
+        mensagem += `${LBL_TOTAL} R$ ${formatarMoeda(totalPedido)}\n`;
+    }
     mensagem += `${LBL_PAG} ${pagamento}\n`;
+    if (window.Loja && !Loja.situacao(window.siteConfig).aberto) {
+        mensagem += `⏰ *Pedido feito com a loja fechada* — preparar quando abrir\n`;
+    }
 
     if (observacoes) {
         mensagem += `${LBL_OBS} ${observacoes}\n`;
     }
 
     if (ehEntrega) {
-        // Taxa: o bairro vai em destaque para a atendente responder rápido
-        mensagem += `${SEP}\n`;
-        mensagem += `🛵 *TAXA DE ENTREGA:* a confirmar para o bairro *${bairro}*\n`;
+        // Taxa a combinar: o bairro vai em destaque para a atendente responder rápido
+        if (taxaInfo.valor === null) {
+            mensagem += `${SEP}\n`;
+            mensagem += `🛵 *TAXA DE ENTREGA:* a confirmar para o bairro *${bairro}*\n`;
+        }
 
         mensagem += `${SEP}\n`;
         mensagem += `${LBL_LOC}\n`;
@@ -420,8 +573,10 @@ function finalizarPedido() {
     // Assim, se o WhatsApp não abrir ou ele desistir, o pedido não se perde.
     const texto = document.getElementById('pedido-enviado-texto');
     if (texto) {
-        texto.textContent = ehEntrega
+        texto.textContent = (ehEntrega && taxaInfo.valor === null)
             ? `Agora é só enviar a mensagem no WhatsApp. Confirme com a atendente a taxa de entrega para o bairro ${bairro}.`
+            : ehEntrega
+            ? 'Agora é só enviar a mensagem no WhatsApp. A atendente confirma o pedido e o tempo de entrega.'
             : 'Agora é só enviar a mensagem no WhatsApp. A atendente avisa quando o pedido estiver pronto para retirar.';
     }
     mostrarTelaEnviado(true);

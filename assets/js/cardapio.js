@@ -241,6 +241,9 @@ function renderizarCardapio() {
     if (!container) return;
     container.innerHTML = '';
 
+    // ── ABERTO / FECHADO ────────────────────────────────────────
+    renderizarFaixaHorario(container);
+
     // ── BANNER PROMOÇÃO DO DIA ──────────────────────────────────
     const promo = window.promocaoAtiva;
     if (promo) {
@@ -265,7 +268,7 @@ function renderizarCardapio() {
     // ── CARROSSEL GLOBAL DE DESTAQUES (topo único) ──────────────
     const todosDestaques = cardapioData.flatMap(secao =>
         secao.itens
-            .filter(i => i.ativo !== false && i.destaque === true)
+            .filter(i => i.ativo !== false && i.disponivel !== false && i.destaque === true)
             .map(i => ({ ...i, secaoId: secao.id, secaoNome: secao.nome }))
     );
 
@@ -345,12 +348,14 @@ function renderizarCardapio() {
                            </div>`
                         : `<span class="card-preco">R$ ${precoOriginal}</span>`;
                     const badgeGrade = item.destaque && item.badge ? item.badge : '';
+                    const esgotado = item.disponivel === false;
                     return `
-                    <div class="item-card ${emPromo ? 'em-promocao' : ''} ${badgeGrade ? 'destaque-grade' : ''}"
+                    <div class="item-card ${emPromo ? 'em-promocao' : ''} ${badgeGrade ? 'destaque-grade' : ''} ${esgotado ? 'item-esgotado' : ''}"
                         data-item-id="${item.id}" data-categoria-id="${secao.id}">
                         <div class="card-img-wrapper" data-badge="${badgeGrade}">
                             ${gerarImagemCard(item, secao.id)}
                             ${emPromo ? `<div class="promo-tag">-${infoPromo.desconto}%</div>` : ''}
+                            ${esgotado ? `<div class="tag-esgotado">Esgotado</div>` : ''}
                         </div>
                         <div class="card-body">
                             <h3 class="card-nome">${item.nome}</h3>
@@ -359,8 +364,8 @@ function renderizarCardapio() {
                                 ${precoHtml}
                                 <button class="card-btn btn-adicionar"
                                     data-item-id="${item.id}" data-categoria-id="${secao.id}"
-                                    data-preco-final="${infoPromo.preco}">
-                                    Adicionar
+                                    data-preco-final="${infoPromo.preco}" ${esgotado ? 'disabled aria-disabled="true"' : ''}>
+                                    ${esgotado ? 'Esgotado' : 'Adicionar'}
                                 </button>
                             </div>
                         </div>
@@ -376,6 +381,29 @@ function renderizarCardapio() {
     });
 
     renderizarCategoriasPills();
+}
+
+// ── FAIXA ABERTO / FECHADO ───────────────────────────────────
+function renderizarFaixaHorario(container) {
+    if (!window.Loja) return;
+    const sit = Loja.situacao(window.siteConfig);
+    if (sit.semHorario) return;
+    const aceita = window.siteConfig?.funcionamento?.aceita_fora_horario === true;
+    const faixa = document.createElement('div');
+    faixa.id = 'faixa-horario';
+    faixa.className = 'faixa-horario ' + (sit.aberto ? 'aberto' : 'fechado');
+    faixa.setAttribute('role', 'status');
+    if (sit.aberto) {
+        faixa.innerHTML = `<span class="faixa-ponto"></span><strong>Aberto agora</strong>${sit.ate ? `<span>· até ${sit.ate}</span>` : ''}`;
+    } else {
+        const quando = sit.motivo === 'pausa' ? (sit.texto || 'Estamos fechados no momento.')
+            : (sit.proximo ? `Abrimos ${sit.proximo}.` : 'Estamos fechados.');
+        const extra = (aceita && sit.motivo !== 'pausa')
+            ? ' Você pode fazer o pedido agora e a gente prepara quando abrir.'
+            : ' Você pode olhar o cardápio, mas os pedidos só quando abrirmos.';
+        faixa.innerHTML = `<span class="faixa-ponto"></span><strong>Fechado agora</strong><span>· ${quando}${extra}</span>`;
+    }
+    container.appendChild(faixa);
 }
 
 // ── BANNERS ESPECIAIS (Combo + Batata) ──────────────────────
@@ -419,19 +447,27 @@ function renderizarBannersEspeciais() {
     const anterior = document.getElementById('banners-especiais');
     if (anterior) anterior.remove();
 
+    const cfgCombo = window.siteConfig?.combo || {};
+    const comboLigado = cfgCombo.ativo !== false;
+    const batataLigada = window.siteConfig?.batata?.ativo !== false;
+    const pct = cfgCombo.desconto || window.siteConfig?.combo_desconto || 10;
+    if (!comboLigado && !batataLigada) return;
+
     const div = document.createElement('div');
     div.id = 'banners-especiais';
     div.innerHTML = `
+        ${comboLigado ? `
         <div class="combo-banner" onclick="abrirComboModal()">
             <div class="combo-banner-left">
                 <div class="combo-ico">🎯</div>
                 <div>
-                    <div class="combo-banner-title">Combine e ganhe 10% OFF</div>
+                    <div class="combo-banner-title">Combine e ganhe ${pct}% OFF</div>
                     <div class="combo-banner-sub">Escolha itens de categorias diferentes e ganhe desconto</div>
                 </div>
             </div>
             <button class="combo-banner-cta">Montar →</button>
-        </div>
+        </div>` : ''}
+        ${batataLigada ? `
         <div class="batata-banner" onclick="abrirBatataModal()">
             <div class="combo-banner-left">
                 <div class="batata-ico">🍟</div>
@@ -441,7 +477,7 @@ function renderizarBannersEspeciais() {
                 </div>
             </div>
             <button class="batata-banner-cta">Personalizar →</button>
-        </div>
+        </div>` : ''}
     `;
     container.appendChild(div);
 }
@@ -449,11 +485,16 @@ function renderizarBannersEspeciais() {
 // ── MODAL COMBO INTELIGENTE ──────────────────────────────────
 function abrirComboModal() {
     // Categorias que fazem sentido no combo (exceto adicionais e combos prontos)
-    const CATS_COMBO = ['hamburgueres-artesanais', 'acompanhamentos', 'bebidas'];
+    const cfgCombo = window.siteConfig?.combo || {};
+    const CATS_COMBO = (cfgCombo.categorias && cfgCombo.categorias.length)
+        ? cfgCombo.categorias
+        : ['hamburgueres-artesanais', 'acompanhamentos', 'bebidas'];
+    const pctCombo = cfgCombo.desconto || window.siteConfig?.combo_desconto || 10;
     const cats = cardapioData.filter(s =>
         CATS_COMBO.includes(s.id) &&
-        s.itens.some(i => i.ativo !== false)
+        s.itens.some(i => i.ativo !== false && i.disponivel !== false)
     );
+    if (!cats.length) return;
 
     let selecionados = {}; // { catId: { item, preco } }
 
@@ -464,7 +505,7 @@ function abrirComboModal() {
     overlay.innerHTML = `
         <div class="combo-modal">
             <div class="combo-modal-header">
-                <span class="combo-modal-titulo">🎯 Monte seu Combo — 10% OFF</span>
+                <span class="combo-modal-titulo">🎯 Monte seu Combo — ${pctCombo}% OFF</span>
                 <button class="combo-modal-close" onclick="fecharComboModal()">✕</button>
             </div>
             <div class="combo-modal-cats" id="combo-modal-cats">
@@ -476,7 +517,7 @@ function abrirComboModal() {
                 `).join('')}
             </div>
             <div class="combo-aviso" id="combo-aviso">
-                Selecione itens de 2 ou mais categorias para ganhar 10% OFF
+                Selecione itens de 2 ou mais categorias para ganhar ${pctCombo}% OFF
             </div>
             <div class="combo-modal-lista" id="combo-modal-lista"></div>
             <div class="combo-modal-resumo" id="combo-modal-resumo">
@@ -529,7 +570,7 @@ function renderizarListaCombo() {
     if (!lista) return;
 
     lista.innerHTML = secao.itens
-        .filter(i => i.ativo !== false)
+        .filter(i => i.ativo !== false && i.disponivel !== false)
         .map(item => {
             const preco = (item.preco || 0).toFixed(2).replace('.', ',');
             const sel = selecionados[catAtual]?.id === item.id;
@@ -575,7 +616,7 @@ function atualizarResumoCombo() {
     const entries = Object.entries(selecionados);
     const ncats = entries.length;
     const subtotal = entries.reduce((s, [, item]) => s + (item.preco || 0), 0);
-    const pctCombo = (window.siteConfig?.combo?.desconto || 10) / 100;
+    const pctCombo = (window.siteConfig?.combo?.desconto || window.siteConfig?.combo_desconto || 10) / 100;
     const temDesc = ncats >= 2;
     const total = temDesc ? subtotal * (1 - pctCombo) : subtotal;
     const desconto = subtotal - total;
@@ -583,13 +624,13 @@ function atualizarResumoCombo() {
     const aviso = document.getElementById('combo-aviso');
     if (aviso) {
         if (temDesc) {
-            aviso.textContent = '🎉 10% OFF aplicado no seu combo!';
+            aviso.textContent = `🎉 ${Math.round(pctCombo*100)}% OFF aplicado no seu combo!`;
             aviso.className = 'combo-aviso ativo';
         } else if (ncats === 1) {
-            aviso.textContent = 'Adicione mais 1 categoria para ganhar 10% OFF';
+            aviso.textContent = `Adicione mais 1 categoria para ganhar ${Math.round(pctCombo*100)}% OFF`;
             aviso.className = 'combo-aviso';
         } else {
-            aviso.textContent = 'Selecione itens de 2 ou mais categorias para ganhar 10% OFF';
+            aviso.textContent = `Selecione itens de 2 ou mais categorias para ganhar ${Math.round(pctCombo*100)}% OFF`;
             aviso.className = 'combo-aviso';
         }
     }
@@ -624,7 +665,7 @@ function adicionarComboAoCarrinho() {
     if (ncats < 1) return;
 
     const subtotal = entries.reduce((s, [, item]) => s + (item.preco || 0), 0);
-    const pctCombo = (window.siteConfig?.combo?.desconto || 10) / 100;
+    const pctCombo = (window.siteConfig?.combo?.desconto || window.siteConfig?.combo_desconto || 10) / 100;
     const temDesc = ncats >= 2;
     const total = temDesc ? subtotal * (1 - pctCombo) : subtotal;
 
@@ -637,13 +678,13 @@ function adicionarComboAoCarrinho() {
         quantidade: 1,
         isCombo: true,
         itensCombo: entries.map(([, i]) => i),
-        desconto: temDesc ? 10 : 0
+        desconto: temDesc ? Math.round(pctCombo*100) : 0
     });
 
     salvarCarrinhoLocal();
     if (typeof updateContadorCarrinho === 'function') updateContadorCarrinho();
     fecharComboModal();
-    if (typeof showNotification === 'function') showNotification(temDesc ? '🎉 Combo adicionado com 10% OFF!' : '✅ Itens adicionados ao carrinho!');
+    if (typeof showNotification === 'function') showNotification(temDesc ? `🎉 Combo adicionado com ${Math.round(pctCombo*100)}% OFF!` : '✅ Itens adicionados ao carrinho!');
 }
 
 // ── MODAL MONTE SUA BATATA ───────────────────────────────────
@@ -651,12 +692,12 @@ function abrirBatataModal() {
     const secaoAcomp = cardapioData.find(s => s.id === 'acompanhamentos');
     const secaoAdic = cardapioData.find(s => s.id === 'adicionais-extras');
     const batataBase = secaoAcomp?.itens.find(i =>
-        i.ativo !== false && i.nome.toLowerCase().includes('batata frita')
-    ) || secaoAcomp?.itens.find(i => i.ativo !== false);
+        i.ativo !== false && i.disponivel !== false && i.nome.toLowerCase().includes('batata frita')
+    ) || secaoAcomp?.itens.find(i => i.ativo !== false && i.disponivel !== false);
 
     if (!batataBase) { alert('Nenhuma batata disponível no cardápio.'); return; }
 
-    const adicionais = secaoAdic?.itens.filter(i => i.ativo !== false) || [];
+    const adicionais = secaoAdic?.itens.filter(i => i.ativo !== false && i.disponivel !== false) || [];
     let selecionados = new Set();
 
     const overlay = document.createElement('div');
@@ -1015,25 +1056,21 @@ function handleAdicionarAoCarrinho(event) {
     const item = secao?.itens.find(i => i.id === itemId);
 
     if (!item) return;
-
-    if (CATEGORIAS_CUSTOMIZAVEIS.includes(categoriaId)) {
-        // Usa o preço com promoção (se houver) também no item montado
-        const infoPromo = calcularPrecoComPromocao(item, categoriaId);
-        itemEmCustomizacao = {
-            ...item,
-            preco: infoPromo.preco,
-            precoOriginal: infoPromo.emPromocao ? item.preco : null,
-            categoriaId: categoriaId
-        };
-        setupCustomizacaoModal(itemEmCustomizacao);
-        if (typeof mostrarModal === 'function' && typeof customizacaoModal !== 'undefined') {
-            mostrarModal(customizacaoModal, true);
-        }
-    } else {
-        adicionarItemSimplesAoCarrinho(item, categoriaId);
-        if (typeof showNotification === 'function') showNotification("Item adicionado ao carrinho!");
-        if (typeof pulseFab === 'function') pulseFab();
+    if (item.disponivel === false) {
+        if (typeof showNotification === 'function') showNotification(`${item.nome} está esgotado no momento.`);
+        return;
     }
+
+    // Itens com opções (grupos, adicionais, retirar ingrediente) abrem a tela de montagem
+    if (window.Montagem && Montagem.precisaMontar(item, categoriaId)) {
+        const infoPromo = calcularPrecoComPromocao(item, categoriaId);
+        Montagem.abrir(item, categoriaId, infoPromo.preco);
+        return;
+    }
+
+    adicionarItemSimplesAoCarrinho(item, categoriaId);
+    if (typeof showNotification === 'function') showNotification("Item adicionado ao carrinho!");
+    if (typeof pulseFab === 'function') pulseFab();
 }
 
 // ── UPSELL — BOTTOM SHEET ───────────────────────────────────
@@ -1067,7 +1104,7 @@ function mostrarUpsell(categoriaId, nomeItem) {
 
     const itens = sugestoes.flatMap(catId => {
         const sec = cardapioData.find(s => s.id === catId);
-        return (sec?.itens || []).filter(i => i.ativo !== false).slice(0, 2);
+        return (sec?.itens || []).filter(i => i.ativo !== false && i.disponivel !== false).slice(0, 2);
     }).slice(0, 4);
 
     if (!itens.length) return;

@@ -94,3 +94,73 @@
 @media (max-width: 360px) {
     .destaque-badge { display: none; }   /* celular bem pequeno: prioriza nome, preço e botão */
 }
+
+/* ══════════ FASE 1: horário, esgotado, montagem, resumo ══════════ */
+
+/* Faixa aberto / fechado no topo */
+.faixa-horario {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 12px 16px 0; padding: 10px 14px; border-radius: 12px;
+    font-size: 14px; line-height: 1.4;
+}
+.faixa-horario.aberto  { background: rgba(69,161,53,.12); color: #bfe8b6; border: 1px solid rgba(69,161,53,.35); }
+.faixa-horario.fechado { background: rgba(229,57,53,.10); color: #ffc9c7; border: 1px solid rgba(229,57,53,.35); }
+.faixa-horario strong { color: #fff; }
+.faixa-ponto { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.aberto .faixa-ponto  { background: #45a135; }
+.fechado .faixa-ponto { background: #e53935; }
+
+/* Item esgotado */
+.item-card.item-esgotado .card-img-wrapper img { filter: grayscale(1) brightness(.6); }
+.item-card.item-esgotado .card-nome,
+.item-card.item-esgotado .card-preco { opacity: .6; }
+.tag-esgotado {
+    position: absolute; top: 8px; left: 8px; z-index: 2;
+    background: #2b2b2b; color: #fff; border: 1px solid rgba(255,255,255,.25);
+    font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 8px;
+}
+.card-btn.btn-adicionar[disabled] { background: #3a3a3a !important; color: #aaa; cursor: not-allowed; }
+
+/* Tela de montar o lanche */
+.montagem-modal { max-height: 92vh; display: flex; flex-direction: column; }
+.montagem-corpo { overflow-y: auto; padding: 4px 16px 8px; flex: 1; }
+.montagem-desc { color: #bbb; font-size: 14px; line-height: 1.45; margin: 6px 0 10px; }
+.montagem-bloco { border: none; margin: 0 0 14px; padding: 0; border-radius: 12px; transition: box-shadow .2s; }
+.montagem-bloco.destacar { box-shadow: 0 0 0 2px #e53935; }
+.montagem-bloco-titulo {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
+    padding: 10px 2px 6px; color: #fff; font-size: 15px; font-weight: 700;
+}
+.montagem-tag { font-size: 12px; font-weight: 700; color: #aaa; background: #2b2b2b; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.montagem-tag.obrig { color: #fff; background: #8a1c1c; }
+.montagem-linha {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 48px; padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.06);
+    font-size: 15px; color: #eee; cursor: pointer;
+}
+.montagem-linha input[type=radio], .montagem-linha input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--primary-color, #45a135); flex-shrink: 0; }
+.montagem-linha.esgotado { opacity: .5; cursor: not-allowed; }
+.montagem-op-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.montagem-preco { color: var(--primary-color, #45a135); font-size: 13px; font-weight: 700; }
+.esgotado .montagem-preco { color: #aaa; }
+.montagem-rodape { padding: 10px 16px 14px; border-top: 1px solid rgba(255,255,255,.08); }
+.montagem-falta { color: #ff8a80; font-size: 14px; margin: 0 0 8px; min-height: 0; }
+.montagem-falta:empty { display: none; }
+.montagem-btn { width: 100%; min-height: 48px; font-size: 16px; }
+.montagem-btn.incompleto { background: #3a3a3a !important; color: #ddd; }
+
+/* Resumo do pedido */
+.resumo-pedido { margin: 14px 0 0; padding: 12px 14px; background: #1b1b1b; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; }
+.resumo-linha { display: flex; justify-content: space-between; font-size: 14px; color: #ccc; padding: 3px 0; }
+.resumo-total { color: #fff; font-weight: 800; font-size: 16px; border-top: 1px solid rgba(255,255,255,.08); margin-top: 4px; padding-top: 8px; }
+.resumo-dica { color: #e0aa55; font-size: 13px; margin: 6px 0 0; }
+.resumo-dica:empty { display: none; }
+#erro-pedido { margin: 10px 0 0; font-size: 14px; }
+
+/* Só uma forma de receber ativa */
+.tipo-recebimento.uma-opcao { grid-template-columns: 1fr; }
+#bairro-select { margin-bottom: 8px; }
+
+/* Detalhes do item no carrinho: um por linha */
+.carrinho-item .item-adicionais { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.carrinho-item .item-adicionais span { display: block; color: #aaa; font-size: 13px; line-height: 1.35; }

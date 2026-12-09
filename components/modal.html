@@ -31,6 +31,7 @@
 
             <div id="campos-entrega">
                 <label class="campo-label" for="bairro-cliente">Bairro <span class="obrigatorio">*</span></label>
+                <select id="bairro-select" aria-label="Bairro" hidden></select>
                 <input type="text" id="bairro-cliente" placeholder="Ex.: Centro">
                 <p class="campo-erro" id="erro-bairro"></p>
 
@@ -64,6 +65,15 @@
                 <i class="fas fa-motorcycle"></i>
                 <span id="aviso-taxa-texto"><strong>Verifique a taxa de entrega do seu bairro com a atendente!</strong> Ela não está inclusa no total.</span>
             </div>
+
+            <!-- 6. RESUMO (produtos + entrega + total) -->
+            <div class="resumo-pedido" id="resumo-pedido">
+                <div class="resumo-linha"><span>Produtos</span><span id="resumo-produtos">R$ 0,00</span></div>
+                <div class="resumo-linha" id="resumo-linha-entrega"><span>Entrega</span><span id="resumo-entrega">a combinar</span></div>
+                <div class="resumo-linha resumo-total"><span>Total</span><span id="resumo-total">R$ 0,00</span></div>
+                <p class="resumo-dica" id="resumo-dica"></p>
+            </div>
+            <p class="campo-erro" id="erro-pedido"></p>
 
             <button id="btn-finalizar-pedido">Finalizar Pedido (WhatsApp)</button>
         </div>

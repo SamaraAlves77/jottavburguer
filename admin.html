@@ -161,6 +161,43 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
   .item-row{padding:6px 8px}
   .item-thumb{width:38px;height:38px}
 }
+
+/* ── Funcionamento, Entrega, opções do item (admin-operacao.js) ── */
+#painel-admin [hidden],#overlay-modal [hidden]{display:none !important}
+.op-ajuda{color:var(--muted);font-size:.85em;line-height:1.45;margin:4px 0 12px}
+.op-linha-toggle{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:.92em}
+.op-dia{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)}
+.op-dia-nome{width:80px;font-weight:600}
+.op-dia-fechado{color:var(--muted);font-size:.88em}
+.op-turnos{display:flex;flex-direction:column;gap:6px}
+.op-turno{display:flex;align-items:center;gap:6px}
+.op-turno input[type=time],.op-bairro input,.op-opcao-linha input,.op-grupo-topo input,.op-num{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;min-height:40px;font-size:.95em}
+.op-link{background:none;border:none;color:var(--green);cursor:pointer;font-size:.88em;padding:6px 0;text-align:left;font-weight:600}
+.op-opcoes{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.op-opcao{display:flex;gap:10px;align-items:flex-start;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer}
+.op-opcao input{margin-top:4px;width:18px;height:18px;accent-color:var(--green)}
+.op-opcao small{color:var(--muted)}
+.op-rotulo{display:block;font-size:.82em;color:var(--muted);margin:6px 0}
+.op-bairro,.op-opcao-linha{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.op-bairro input[type=text],.op-opcao-linha input[type=text]{flex:1;min-width:0}
+.op-bairro-taxa{width:84px}
+.op-rs{color:var(--muted);font-size:.85em}
+.op-checks{display:flex;flex-wrap:wrap;gap:8px}
+.op-check{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:.88em;cursor:pointer}
+.op-montagem{border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
+.op-montagem h4{font-size:.95em;margin-bottom:4px}
+.op-grupo{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px}
+.op-grupo-topo{display:flex;gap:8px;margin-bottom:8px}
+.op-grupo-topo input{flex:1}
+.op-grupo-regras{display:flex;flex-wrap:wrap;gap:16px;font-size:.85em;color:var(--muted);margin-bottom:8px;align-items:center}
+.op-grupo-regras input[type=checkbox]{accent-color:var(--green)}
+.op-num{width:64px}
+.op-modelos{display:flex;flex-wrap:wrap;gap:8px}
+.op-modelos .btn,.op-montagem>.btn{font-size:.85em}
+.op-esgotado-btn{min-width:92px}
+.op-esgotado-btn.esgotado-on{background:rgba(229,57,53,.15);border-color:rgba(229,57,53,.5);color:#ff8a80;font-weight:700}
+.op-adic-extra{display:flex;align-items:center;gap:8px}
+.op-max{font-size:.8em;color:var(--muted);display:flex;align-items:center;gap:4px}
 </style>
 </head>
 <body>
@@ -192,6 +229,8 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
   <div class="tab-nav">
     <button class="tab-btn ativo" onclick="mostrarTab('cardapio')">🍔 Cardápio</button>
     <button class="tab-btn" onclick="mostrarTab('adicionais')">➕ Adicionais</button>
+    <button class="tab-btn" onclick="mostrarTab('funcionamento')">🕒 Funcionamento</button>
+    <button class="tab-btn" onclick="mostrarTab('entrega')">🛵 Entrega</button>
     <button class="tab-btn" onclick="mostrarTab('pagamento')">💳 Pagamento</button>
     <button class="tab-btn" onclick="mostrarTab('whatsapp')">📱 WhatsApp</button>
     <button class="tab-btn" onclick="mostrarTab('aparencia')">🎨 Aparência</button>
@@ -237,6 +276,111 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
       </button>
       <button class="btn-salvar-secao" onclick="salvarAdicionais()">
         <i class="fas fa-cloud-upload-alt"></i> Salvar no GitHub
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB: FUNCIONAMENTO -->
+  <div id="tab-funcionamento" class="tab-content">
+    <div class="card">
+      <h3>🕒 Horário de funcionamento</h3>
+      <p class="op-ajuda">O cardápio mostra "Aberto agora" ou "Fechado" sozinho, pelo horário de Parnaíba. Turno que passa da meia-noite (ex.: 18:00 às 01:00) funciona.</p>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-usar-horario" onchange="opMarcarPendente()"><span class="toggle-slider"></span></label>
+        <span>Usar horário de funcionamento</span>
+      </div>
+      <div id="op-dias"></div>
+    </div>
+
+    <div class="card">
+      <h3>🔴 Fechar a loja agora</h3>
+      <p class="op-ajuda">Use quando acabar o pão, faltar entregador ou precisar parar. O cardápio mostra "Fechado" até você desligar.</p>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-pausa" onchange="opMarcarPendente()"><span class="toggle-slider"></span></label>
+        <span>Loja fechada agora</span>
+      </div>
+      <div class="form-group">
+        <label for="op-pausa-msg">Mensagem para o cliente</label>
+        <input type="text" id="op-pausa-msg" placeholder="Ex.: Voltamos amanhã às 18h!" oninput="opMarcarPendente()">
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>⏰ Pedido fora do horário</h3>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-aceita-fora" onchange="opMarcarPendente()"><span class="toggle-slider"></span></label>
+        <span>Aceitar pedido com a loja fechada (a gente prepara quando abrir)</span>
+      </div>
+      <p class="op-ajuda">Desligado: o cliente pode olhar o cardápio e montar o carrinho, mas só envia quando abrir.</p>
+      <button class="btn-salvar-secao" onclick="opSalvarFuncionamento()">
+        <i class="fas fa-cloud-upload-alt"></i> Salvar funcionamento
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB: ENTREGA -->
+  <div id="tab-entrega" class="tab-content">
+    <div class="card">
+      <h3>🛵 Como o cliente recebe</h3>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-tem-entrega" onchange="opMarcarPendente()"><span class="toggle-slider"></span></label>
+        <span>Entrega</span>
+      </div>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-tem-retirada" onchange="opMarcarPendente()"><span class="toggle-slider"></span></label>
+        <span>Retirar no local</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>💰 Taxa de entrega</h3>
+      <div class="op-opcoes" role="radiogroup" aria-label="Como cobrar a taxa">
+        <label class="op-opcao"><input type="radio" name="op-modo-taxa" value="a_combinar" onchange="opMostrarModoTaxa()"> <span><b>A combinar</b><br><small>O cliente vê o aviso e a atendente informa no WhatsApp</small></span></label>
+        <label class="op-opcao"><input type="radio" name="op-modo-taxa" value="fixa" onchange="opMostrarModoTaxa()"> <span><b>Taxa fixa</b><br><small>O mesmo valor para qualquer endereço</small></span></label>
+        <label class="op-opcao"><input type="radio" name="op-modo-taxa" value="bairro" onchange="opMostrarModoTaxa()"> <span><b>Por bairro</b><br><small>O cliente escolhe o bairro e já vê a taxa</small></span></label>
+      </div>
+
+      <div id="op-box-fixa" class="form-group" hidden>
+        <label for="op-taxa-fixa">Valor da taxa (R$)</label>
+        <input type="number" id="op-taxa-fixa" step="0.50" min="0" oninput="opMarcarPendente()">
+      </div>
+
+      <div id="op-box-bairro" hidden>
+        <label class="op-rotulo">Bairros e taxas</label>
+        <div id="op-bairros"></div>
+        <button class="btn-adicionar-item" onclick="opNovoBairro()"><i class="fas fa-plus"></i> Novo bairro</button>
+        <div class="form-group" style="margin-top:12px">
+          <label for="op-outro-bairro">Quando o bairro do cliente não está na lista</label>
+          <select id="op-outro-bairro" onchange="opMarcarPendente()">
+            <option value="a_combinar">Aceitar e combinar a taxa no WhatsApp</option>
+            <option value="nao_entrega">Não entregar (sugerir retirada)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🎁 Entrega grátis e pedido mínimo</h3>
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label for="op-gratis-acima">Entrega grátis a partir de (R$) <small>0 = não usar</small></label>
+          <input type="number" id="op-gratis-acima" step="1" min="0" oninput="opMarcarPendente()">
+        </div>
+        <div class="form-group" style="flex:1">
+          <label for="op-pedido-minimo">Pedido mínimo (R$) <small>0 = não usar</small></label>
+          <input type="number" id="op-pedido-minimo" step="1" min="0" oninput="opMarcarPendente()">
+        </div>
+      </div>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-minimo-so-entrega" onchange="opMarcarPendente()"><span class="toggle-slider"></span></label>
+        <span>Pedido mínimo só vale para entrega (retirada não tem mínimo)</span>
+      </div>
+      <div class="form-group">
+        <label for="op-aviso-taxa">Aviso quando a taxa é a combinar</label>
+        <input type="text" id="op-aviso-taxa" placeholder="Verifique a taxa de entrega do seu bairro com a atendente!" oninput="opMarcarPendente()">
+      </div>
+      <button class="btn-salvar-secao" onclick="opSalvarEntrega()">
+        <i class="fas fa-cloud-upload-alt"></i> Salvar entrega
       </button>
     </div>
   </div>
@@ -372,8 +516,20 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
           <input type="hidden" id="combo-desconto" value="10">
         </div>
       </div>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-combo-ativo"><span class="toggle-slider"></span></label>
+        <span>Mostrar "Monte seu Combo" no cardápio</span>
+      </div>
+      <div class="form-group">
+        <label>Categorias que entram no combo</label>
+        <div id="op-combo-cats" class="op-checks"></div>
+      </div>
+      <div class="op-linha-toggle">
+        <label class="toggle-ativo"><input type="checkbox" id="op-batata-ativo"><span class="toggle-slider"></span></label>
+        <span>Mostrar "Monte sua Batata" no cardápio</span>
+      </div>
       <button class="btn-salvar-secao" onclick="salvarComboDesconto()">
-        <i class="fas fa-cloud-upload-alt"></i> Salvar Desconto do Combo
+        <i class="fas fa-cloud-upload-alt"></i> Salvar Combo
       </button>
     </div>
   </div>
@@ -502,6 +658,37 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
         <span class="toggle-slider"></span>
       </label>
       <span style="font-size:.9em">Item visível no cardápio</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <label class="toggle-ativo">
+        <input type="checkbox" id="edit-disponivel" checked>
+        <span class="toggle-slider"></span>
+      </label>
+      <span style="font-size:.9em">Disponível <small style="color:var(--muted)">(desligado = aparece como "Esgotado")</small></span>
+    </div>
+
+    <div class="op-montagem">
+      <h4>🧩 Opções para o cliente montar</h4>
+      <p class="op-ajuda">Ex.: "Escolha o refrigerante" (obrigatório, escolhe 1) ou "Ponto da carne". Cada opção pode ter preço extra e ficar esgotada.</p>
+      <div id="edit-grupos"></div>
+      <div class="op-modelos">
+        <button type="button" class="btn btn-secondary" onclick="opAdicionarGrupo('refri')">+ Escolha do refrigerante</button>
+        <button type="button" class="btn btn-secondary" onclick="opAdicionarGrupo('ponto')">+ Ponto da carne</button>
+        <button type="button" class="btn btn-secondary" onclick="opAdicionarGrupo('vazio')">+ Outro grupo</button>
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label for="edit-remover">Retirar ingrediente <small>(separe por vírgula; ex.: Cebola, Tomate, Alface)</small></label>
+        <input type="text" id="edit-remover" placeholder="Cebola, Tomate">
+      </div>
+      <div class="form-group">
+        <label for="edit-usa-adicionais">Mostrar a lista de Adicionais neste item</label>
+        <select id="edit-usa-adicionais">
+          <option value="padrao">Padrão da categoria (hambúrgueres e acompanhamentos: sim)</option>
+          <option value="sim">Sim</option>
+          <option value="nao">Não</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-secondary" onclick="opCopiarParaSecao()">Copiar estas opções para todos os itens desta seção</button>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
@@ -696,6 +883,7 @@ async function carregarDados() {
     await carregarTema();
     carregarIdentidade();
     carregarPromocao();
+    if (typeof opRenderizarTudo === 'function') opRenderizarTudo();
     setStatus('✅ Dados carregados.', 'ok');
     setTimeout(() => setStatus('',''), 3000);
   } catch(e) { setStatus('Erro ao carregar: ' + e.message, 'erro'); }
@@ -776,6 +964,8 @@ function renderizarItens() {
         <input type="checkbox" ${item.ativo !== false ? 'checked' : ''} data-sec="${secaoAtual}" data-idx="${i}" onchange="toggleAtivo(this)">
         <span class="toggle-slider"></span>
       </label>
+      <button class="btn-icon op-esgotado-btn ${item.disponivel === false ? 'esgotado-on' : ''}" title="${item.disponivel === false ? 'Esgotado — clique para voltar a vender' : 'Marcar como esgotado'}"
+        onclick="opAlternarEsgotado(${secaoAtual},${i})">${item.disponivel === false ? 'Esgotado' : 'Disponível'}</button>
       <button class="btn-icon ${item.destaque ? 'destaque-on' : ''}" title="Destaque no carrossel (máx 3)"
         data-sec="${secaoAtual}" data-idx="${i}" onclick="toggleDestaque(this)">⭐</button>
       <button class="btn-icon" onclick="moverItem(${secaoAtual},${i},-1)" title="Mover para cima">↑</button>
@@ -839,6 +1029,7 @@ function abrirModalNovoItem() {
   document.getElementById('upload-preview').style.display = 'none';
   document.getElementById('upload-nome').textContent = '';
   document.getElementById('edit-ativo').checked = true;
+  if (typeof opCarregarExtrasItem === 'function') opCarregarExtrasItem({});
   document.getElementById('overlay-modal').classList.add('ativo');
 }
 
@@ -858,6 +1049,7 @@ function abrirModalEditarItem(idx) {
   else prev.style.display = 'none';
   document.getElementById('upload-nome').textContent = item.imagem || '';
   document.getElementById('edit-ativo').checked = item.ativo !== false;
+  if (typeof opCarregarExtrasItem === 'function') opCarregarExtrasItem(item);
   document.getElementById('overlay-modal').classList.add('ativo');
 }
 
@@ -895,6 +1087,8 @@ async function salvarItemModal() {
   const badge     = document.getElementById('edit-badge')?.value?.trim() || '';
 
   if (!nome || isNaN(preco)) { alert('Preencha nome e preço.'); return; }
+  const extras = (typeof opLerExtrasItem === 'function') ? opLerExtrasItem() : null;
+  if (extras && extras.erro) { alert(extras.erro); return; }
 
   fecharModal();
   setStatus('Salvando item...', 'info');
@@ -909,11 +1103,14 @@ async function salvarItemModal() {
     const itens = cardapioData[secaoAtual].itens;
     if (itemEditandoIndex === -1) {
       const maxId = cardapioData.flatMap(s=>s.itens).reduce((m,i)=>Math.max(m,i.id||0),0);
-      itens.push({ id: maxId+1, nome, preco, descricao, imagem: imgNome || undefined, ativo, badge, destaque: false, ordem: itens.length });
+      const novo = { id: maxId+1, nome, preco, descricao, imagem: imgNome || undefined, ativo, badge, destaque: false, ordem: itens.length };
+      if (extras) opAplicarExtras(novo, extras);
+      itens.push(novo);
     } else {
       const item = itens[itemEditandoIndex];
       Object.assign(item, { nome, preco, descricao, ativo, badge });
       if (imgNome) item.imagem = imgNome;
+      if (extras) opAplicarExtras(item, extras);
     }
 
     // Busca SHA atual antes de salvar — evita conflito
@@ -1389,7 +1586,7 @@ async function salvarIdentidade() {
 function carregarPromocao() {
   const cfg   = configLanding;
   const promo = cfg?.promocao || {};
-  const combo = cfg?.combo_desconto || 10;
+  const combo = cfg?.combo?.desconto || cfg?.combo_desconto || 10;
   const el    = id => document.getElementById(id);
 
   if (el('promo-ativa'))          el('promo-ativa').checked          = promo.ativa || false;
@@ -1498,6 +1695,9 @@ async function salvarComboDesconto() {
   setStatus('Salvando desconto do combo...', 'info');
   try {
     configLanding.combo_desconto = parseInt(document.getElementById('combo-desconto')?.value || 10);
+    // O cardápio lê combo.desconto: grava nos dois lugares para não divergir
+    configLanding.combo = Object.assign({}, configLanding.combo, { desconto: configLanding.combo_desconto });
+    if (typeof opLerCombo === 'function') opLerCombo();
     const atual = await ghGet('data/config.json');
     shaConfig = atual.sha;
     const res = await ghPut('data/config.json', JSON.stringify(configLanding,null,4), shaConfig, 'Admin: desconto combo');
@@ -1536,5 +1736,6 @@ function moverItem(secIdx, itemIdx, direcao) {
   setStatus('Ordem alterada — clique em Salvar para confirmar.', 'info');
 }
 </script>
+<script src="assets/js/admin-operacao.js"></script>
 </body>
 </html>
