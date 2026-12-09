@@ -1054,6 +1054,9 @@ function mostrarUpsell(categoriaId, nomeItem) {
     if (!sugestoes.length) return;
     // Mostra no máximo uma vez por categoria em cada visita, para não incomodar
     if (upsellJaMostrado.has(categoriaId)) return;
+    // Não aparece por cima do carrinho aberto
+    const modalCarrinho = document.getElementById('carrinho-modal');
+    if (modalCarrinho && modalCarrinho.style.display === 'block') return;
     // Não sugere o que já está no carrinho
     const catsNoCarrinho = new Set(carrinho.map(c => c._categoriaId).filter(Boolean));
     if (sugestoes.every(c => catsNoCarrinho.has(c))) return;

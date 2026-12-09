@@ -10,39 +10,76 @@
             R$ <span id="carrinho-total">0,00</span>
         </div>
 
-        <!-- AVISO DE TAXA DE ENTREGA -->
-        <div class="aviso-taxa-entrega">
-            <i class="fas fa-motorcycle"></i>
-            <span>A <strong>taxa de entrega</strong> não está inclusa no total acima. Consulte o valor com nosso atendimento pelo WhatsApp.</span>
-        </div>
-        
-        <div class="carrinho-finalizar">
-            
-            <h4>Dados para o Pedido (Opcional):</h4> 
-            
-            <select id="forma-pagamento" required>
-                <option value="" disabled selected>Escolha a Forma de Pagamento</option>
-            </select>
-            
-            <input type="text" id="nome-cliente" placeholder="Seu nome">
-            
-            <input type="text" id="bairro-cliente" placeholder="Bairro">
-            
-            <input type="text" id="endereco-cliente" placeholder="Endereço (Rua, Número, Referência)">
-            
-            <div class="opcoes-pedido">
-                <h4>Observações:</h4>
-                <textarea id="observacoes-pedido" placeholder="Observações (Ex: Sem cebola, Troco para R$ 50,00)" rows="3"></textarea>
-            </div>
-            
-            <div class="campo-localizacao">
-                <button type="button" id="btn-anexar-localizacao" class="btn-secundario">
-                    <i class="fas fa-map-marker-alt"></i> Anexar Localização (Opcional)
+        <div class="carrinho-finalizar" id="carrinho-finalizar">
+
+            <!-- 1. COMO RECEBER -->
+            <h4>Como você quer receber?</h4>
+            <div class="tipo-recebimento" role="radiogroup" aria-label="Como receber">
+                <button type="button" class="tipo-btn ativo" data-tipo="entrega" role="radio" aria-checked="true">
+                    <i class="fas fa-motorcycle"></i> Entrega
                 </button>
-                <p id="localizacao-status" style="font-size: 0.85rem; margin-top: 5px;"></p>
+                <button type="button" class="tipo-btn" data-tipo="retirada" role="radio" aria-checked="false">
+                    <i class="fas fa-store"></i> Retirar no local
+                </button>
             </div>
-            
+
+            <!-- 2. SEUS DADOS -->
+            <h4>Seus dados</h4>
+            <label class="campo-label" for="nome-cliente">Nome <span class="obrigatorio">*</span></label>
+            <input type="text" id="nome-cliente" placeholder="Como podemos te chamar?" autocomplete="name">
+            <p class="campo-erro" id="erro-nome"></p>
+
+            <div id="campos-entrega">
+                <label class="campo-label" for="bairro-cliente">Bairro <span class="obrigatorio">*</span></label>
+                <input type="text" id="bairro-cliente" placeholder="Ex.: Centro">
+                <p class="campo-erro" id="erro-bairro"></p>
+
+                <label class="campo-label" for="endereco-cliente">Endereço <span class="obrigatorio">*</span></label>
+                <input type="text" id="endereco-cliente" placeholder="Rua, número e ponto de referência" autocomplete="street-address">
+                <p class="campo-erro" id="erro-endereco"></p>
+
+                <div class="campo-localizacao">
+                    <button type="button" id="btn-anexar-localizacao" class="btn-secundario">
+                        <i class="fas fa-map-marker-alt"></i> Anexar Localização (Opcional)
+                    </button>
+                    <p id="localizacao-status"></p>
+                </div>
+            </div>
+
+            <!-- 3. PAGAMENTO -->
+            <h4>Pagamento <span class="obrigatorio">*</span></h4>
+            <select id="forma-pagamento" aria-label="Forma de pagamento">
+                <option value="" disabled selected>Escolha a forma de pagamento</option>
+            </select>
+            <p class="campo-erro" id="erro-pagamento"></p>
+
+            <!-- 4. OBSERVAÇÕES -->
+            <div class="opcoes-pedido">
+                <h4>Observações</h4>
+                <textarea id="observacoes-pedido" placeholder="Ex.: sem cebola, troco para R$ 50,00" rows="3"></textarea>
+            </div>
+
+            <!-- 5. AVISO DA TAXA (só na entrega) -->
+            <div class="aviso-taxa-entrega" id="aviso-taxa-entrega">
+                <i class="fas fa-motorcycle"></i>
+                <span id="aviso-taxa-texto"><strong>Verifique a taxa de entrega do seu bairro com a atendente!</strong> Ela não está inclusa no total.</span>
+            </div>
+
             <button id="btn-finalizar-pedido">Finalizar Pedido (WhatsApp)</button>
+        </div>
+
+        <!-- TELA DEPOIS DE ENVIAR -->
+        <div class="pedido-enviado" id="pedido-enviado" hidden>
+            <div class="pedido-enviado-ico">✅</div>
+            <h4>Pedido enviado para o WhatsApp!</h4>
+            <p id="pedido-enviado-texto"></p>
+            <button type="button" id="btn-reenviar-pedido" class="btn-secundario btn-centro">
+                <i class="fab fa-whatsapp"></i> O WhatsApp não abriu? Enviar de novo
+            </button>
+            <button type="button" id="btn-voltar-pedido" class="btn-secundario btn-centro">
+                Voltar e corrigir o pedido
+            </button>
+            <button type="button" id="btn-concluir-pedido">Pronto, já enviei</button>
         </div>
     </div>
 </div>

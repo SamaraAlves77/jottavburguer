@@ -95,11 +95,15 @@ function setupEventListeners() {
     // Listeners do Modal de Carrinho (modal_carrinho.js)
     if (fecharModalBtn) fecharModalBtn.addEventListener('click', () => mostrarModal(carrinhoModal, false));
     if (carrinhoBtn) carrinhoBtn.addEventListener('click', () => {
-        // Função que renderiza o carrinho, definida em modal_carrinho.js
+        // Sempre abre no formulário (não na tela de "pedido enviado")
+        if (typeof mostrarTelaEnviado === 'function') mostrarTelaEnviado(false);
+        if (typeof fecharUpsell === 'function') fecharUpsell();
         if (typeof renderizarCarrinho === 'function') renderizarCarrinho(); 
         mostrarModal(carrinhoModal, true);
     });
     if (fabCarrinho) fabCarrinho.addEventListener('click', () => {
+        if (typeof mostrarTelaEnviado === 'function') mostrarTelaEnviado(false);
+        if (typeof fecharUpsell === 'function') fecharUpsell();
         if (typeof renderizarCarrinho === 'function') renderizarCarrinho(); 
         mostrarModal(carrinhoModal, true);
     });
@@ -151,6 +155,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // 4. Popula formas de pagamento do config
         popularFormasPagamento();
+
+        // Entrega/retirada, validação e tela depois de enviar (modal.js)
+        if (typeof setupCheckout === 'function') setupCheckout();
         
         // 4. Carrega os dados do Cardápio (cardapio.js)
         if (typeof carregarCardapio === 'function') {
