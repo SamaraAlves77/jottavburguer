@@ -251,6 +251,18 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
     </div>
 
     <div class="card">
+      <h3>⛔ Itens esgotados</h3>
+      <p class="op-ajuda">Quando você marca um item, uma opção (ex.: Coca Zero) ou um adicional como esgotado:</p>
+      <div class="op-opcoes" role="radiogroup" aria-label="Como mostrar esgotados">
+        <label class="op-opcao"><input type="radio" name="op-esgotados" value="esconder"> <span><b>Esconder do cliente</b><br><small>Some do cardápio e volta quando você marcar "Disponível"</small></span></label>
+        <label class="op-opcao"><input type="radio" name="op-esgotados" value="mostrar"> <span><b>Mostrar como "Esgotado"</b><br><small>Aparece em cinza e não dá para pedir</small></span></label>
+      </div>
+      <button class="btn-salvar-secao" onclick="opSalvarExibicao()">
+        <i class="fas fa-cloud-upload-alt"></i> Salvar esta opção
+      </button>
+    </div>
+
+    <div class="card">
       <h3><i class="fas fa-list"></i> Seções</h3>
       <div class="section-pills" id="section-pills"></div>
     </div>
@@ -290,6 +302,7 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
         <span>Usar horário de funcionamento</span>
       </div>
       <div id="op-dias"></div>
+      <button type="button" class="btn btn-secondary" style="margin-top:10px" onclick="opCopiarHorarioSegunda()">Copiar o horário de segunda para todos os dias abertos</button>
     </div>
 
     <div class="card">
@@ -664,12 +677,12 @@ header{background:var(--surface);border-bottom:1px solid var(--border);padding:1
         <input type="checkbox" id="edit-disponivel" checked>
         <span class="toggle-slider"></span>
       </label>
-      <span style="font-size:.9em">Disponível <small style="color:var(--muted)">(desligado = aparece como "Esgotado")</small></span>
+      <span style="font-size:.9em">Disponível <small style="color:var(--muted)">(desligado = esgotado: some ou aparece em cinza, conforme a opção "Itens esgotados")</small></span>
     </div>
 
     <div class="op-montagem">
       <h4>🧩 Opções para o cliente montar</h4>
-      <p class="op-ajuda">Ex.: "Escolha o refrigerante" (obrigatório, escolhe 1) ou "Ponto da carne". Cada opção pode ter preço extra e ficar esgotada.</p>
+      <p class="op-ajuda">Ex.: "Escolha o refrigerante" (obrigatório, escolhe 1) ou "Ponto da carne". Cada opção pode ter preço extra. Opção desligada fica esgotada (some ou aparece em cinza, conforme a opção "Itens esgotados"). Se um grupo obrigatório ficar sem nenhuma opção ligada, o item fica esgotado.</p>
       <div id="edit-grupos"></div>
       <div class="op-modelos">
         <button type="button" class="btn btn-secondary" onclick="opAdicionarGrupo('refri')">+ Escolha do refrigerante</button>
@@ -964,7 +977,7 @@ function renderizarItens() {
         <input type="checkbox" ${item.ativo !== false ? 'checked' : ''} data-sec="${secaoAtual}" data-idx="${i}" onchange="toggleAtivo(this)">
         <span class="toggle-slider"></span>
       </label>
-      <button class="btn-icon op-esgotado-btn ${item.disponivel === false ? 'esgotado-on' : ''}" title="${item.disponivel === false ? 'Esgotado — clique para voltar a vender' : 'Marcar como esgotado'}"
+      <button class="btn-icon op-esgotado-btn ${item.disponivel === false ? 'esgotado-on' : ''}" title="${item.disponivel === false ? 'Esgotado. Clique para voltar a vender' : 'Marcar como esgotado'}"
         onclick="opAlternarEsgotado(${secaoAtual},${i})">${item.disponivel === false ? 'Esgotado' : 'Disponível'}</button>
       <button class="btn-icon ${item.destaque ? 'destaque-on' : ''}" title="Destaque no carrossel (máx 3)"
         data-sec="${secaoAtual}" data-idx="${i}" onclick="toggleDestaque(this)">⭐</button>

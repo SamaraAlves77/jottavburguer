@@ -9,6 +9,30 @@ let adicionaisGlobais = [];
 let itemEmCustomizacao = null;
 const CATEGORIAS_CUSTOMIZAVEIS = ['hamburgueres-artesanais', 'acompanhamentos'];
 
+// ── ITEM À VENDA ────────────────────────────────────────────
+// O cliente só vê o item se ele estiver visível, disponível (não esgotado)
+// e, quando tem grupo obrigatório, se sobrar pelo menos uma opção disponível.
+function itemAVenda(item) {
+    if (!item || item.ativo === false || item.disponivel === false) return false;
+    return (item.grupos || []).every(g => {
+        if (!(Number(g.min) > 0)) return true;
+        return (g.opcoes || []).some(o => o && o.nome && o.disponivel !== false);
+    });
+}
+window.itemAVenda = itemAVenda;
+
+// O operador escolhe no painel se o esgotado some ou aparece em cinza
+function mostrarEsgotados() {
+    return window.siteConfig?.exibicao?.mostrar_esgotados === true;
+}
+window.mostrarEsgotados = mostrarEsgotados;
+
+// Aparece na lista? (à venda, ou esgotado quando o operador quer mostrar)
+function itemNaLista(item) {
+    if (!item || item.ativo === false) return false;
+    return itemAVenda(item) || mostrarEsgotados();
+}
+
 // ── ANALYTICS / WEBHOOK EVENTS (pronto para n8n) ────────────
 const SESSION_ID = 'sess_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
 const RESTAURANT_ID = 'jottav-burguer';
@@ -268,7 +292,7 @@ function renderizarCardapio() {
     // ── CARROSSEL GLOBAL DE DESTAQUES (topo único) ──────────────
     const todosDestaques = cardapioData.flatMap(secao =>
         secao.itens
-            .filter(i => i.ativo !== false && i.disponivel !== false && i.destaque === true)
+            .filter(i => itemAVenda(i) && i.destaque === true)
             .map(i => ({ ...i, secaoId: secao.id, secaoNome: secao.nome }))
     );
 
@@ -326,7 +350,7 @@ function renderizarCardapio() {
     cardapioData.forEach(secao => {
         if (secao.id === 'adicionais-extras') return;
 
-        const itensAtivos = secao.itens.filter(i => i.ativo !== false);
+        const itensAtivos = secao.itens.filter(itemNaLista);
         if (itensAtivos.length === 0) return;
 
         const section = document.createElement('section');
@@ -348,7 +372,7 @@ function renderizarCardapio() {
                            </div>`
                         : `<span class="card-preco">R$ ${precoOriginal}</span>`;
                     const badgeGrade = item.destaque && item.badge ? item.badge : '';
-                    const esgotado = item.disponivel === false;
+                    const esgotado = !itemAVenda(item);
                     return `
                     <div class="item-card ${emPromo ? 'em-promocao' : ''} ${badgeGrade ? 'destaque-grade' : ''} ${esgotado ? 'item-esgotado' : ''}"
                         data-item-id="${item.id}" data-categoria-id="${secao.id}">
@@ -492,7 +516,7 @@ function abrirComboModal() {
     const pctCombo = cfgCombo.desconto || window.siteConfig?.combo_desconto || 10;
     const cats = cardapioData.filter(s =>
         CATS_COMBO.includes(s.id) &&
-        s.itens.some(i => i.ativo !== false && i.disponivel !== false)
+        s.itens.some(itemAVenda)
     );
     if (!cats.length) return;
 
@@ -570,7 +594,7 @@ function renderizarListaCombo() {
     if (!lista) return;
 
     lista.innerHTML = secao.itens
-        .filter(i => i.ativo !== false && i.disponivel !== false)
+        .filter(itemAVenda)
         .map(item => {
             const preco = (item.preco || 0).toFixed(2).replace('.', ',');
             const sel = selecionados[catAtual]?.id === item.id;
@@ -692,8 +716,8 @@ function abrirBatataModal() {
     const secaoAcomp = cardapioData.find(s => s.id === 'acompanhamentos');
     const secaoAdic = cardapioData.find(s => s.id === 'adicionais-extras');
     const batataBase = secaoAcomp?.itens.find(i =>
-        i.ativo !== false && i.disponivel !== false && i.nome.toLowerCase().includes('batata frita')
-    ) || secaoAcomp?.itens.find(i => i.ativo !== false && i.disponivel !== false);
+        itemAVenda(i) && i.nome.toLowerCase().includes('batata frita')
+    ) || secaoAcomp?.itens.find(itemAVenda);
 
     if (!batataBase) { alert('Nenhuma batata disponível no cardápio.'); return; }
 
@@ -872,6 +896,7 @@ function renderizarCategoriasPills() {
 
     cardapioData.forEach(sec => {
         if (sec.id === 'adicionais-extras') return;
+        if (!sec.itens.some(itemNaLista)) return;   // categoria vazia não aparece
         const pill = document.createElement('a');
         pill.className = 'cat-pill';
         pill.href = '#' + sec.id;
@@ -898,7 +923,7 @@ function renderizarCategoriasPills() {
         spyAtivo = true;
         requestAnimationFrame(() => {
             const sections = cardapioData
-                .filter(s => s.id !== 'adicionais-extras')
+                .filter(s => s.id !== 'adicionais-extras' && s.itens.some(itemNaLista))
                 .map(s => document.getElementById(s.id))
                 .filter(Boolean);
 
@@ -1056,8 +1081,8 @@ function handleAdicionarAoCarrinho(event) {
     const item = secao?.itens.find(i => i.id === itemId);
 
     if (!item) return;
-    if (item.disponivel === false) {
-        if (typeof showNotification === 'function') showNotification(`${item.nome} está esgotado no momento.`);
+    if (!itemAVenda(item)) {
+        if (typeof showNotification === 'function') showNotification(`${item.nome} não está disponível agora.`);
         return;
     }
 
@@ -1104,7 +1129,7 @@ function mostrarUpsell(categoriaId, nomeItem) {
 
     const itens = sugestoes.flatMap(catId => {
         const sec = cardapioData.find(s => s.id === catId);
-        return (sec?.itens || []).filter(i => i.ativo !== false && i.disponivel !== false).slice(0, 2);
+        return (sec?.itens || []).filter(itemAVenda).slice(0, 2);
     }).slice(0, 4);
 
     if (!itens.length) return;

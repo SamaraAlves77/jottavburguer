@@ -16,7 +16,8 @@
 
     function adicionaisDisponiveis() {
         const sec = (window.cardapioData || cardapioData || []).find(s => s.id === 'adicionais-extras');
-        return (sec?.itens || []).filter(a => a.ativo !== false);
+        const mostrar = window.mostrarEsgotados && window.mostrarEsgotados();
+        return (sec?.itens || []).filter(a => a.ativo !== false && (mostrar || a.disponivel !== false));
     }
 
     function usaAdicionais(item, categoriaId) {
@@ -25,8 +26,12 @@
         return CATS_ADICIONAIS_PADRAO.includes(categoriaId);
     }
 
+    // Grupos com as opções disponíveis (as esgotadas não aparecem para o cliente)
     function gruposValidos(item) {
-        return (item.grupos || []).filter(g => g && g.nome && (g.opcoes || []).length);
+        const mostrar = window.mostrarEsgotados && window.mostrarEsgotados();
+        return (item.grupos || [])
+            .map(g => ({ ...g, opcoes: (g.opcoes || []).filter(o => o && o.nome && (mostrar || o.disponivel !== false)) }))
+            .filter(g => g.nome && g.opcoes.some(o => o.disponivel !== false));
     }
 
     // O item precisa da tela de montagem?
