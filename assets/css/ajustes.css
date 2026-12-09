@@ -1,0 +1,96 @@
+/* ajustes.css — leitura e toque no celular
+   Carregado por último no cardapio.html. Regras:
+   - texto de leitura com pelo menos 14px
+   - alvos de toque (botões, campos) com pelo menos 44px
+   - campos com 16px no celular (o iPhone não dá zoom ao tocar) */
+
+/* ── Texto de leitura ─────────────────────────── */
+.card-nome          { font-size: 15px; }
+.card-desc,
+.destaque-desc      { font-size: 14px; line-height: 1.4; }
+.section-title      { font-size: 14px; }
+.combo-banner-title { font-size: 15px; }
+.combo-banner-sub   { font-size: 14px; white-space: normal; }
+.combo-banner-left > div { min-width: 0; }   /* não deixa o texto empurrar a tela */
+.destaque-badge     { font-size: 12px; }   /* etiqueta curta */
+#footer-cardapio p  { font-size: 14px; }
+
+/* Títulos dos blocos do pedido */
+.carrinho-finalizar h4 { font-size: 13px; }
+.campo-label,
+.btn-secundario        { font-size: 14px; }
+
+/* Barra de baixo (celular): 5 abas não cabem com 14px;
+   11px é o mínimo legível para rótulo de aba com ícone */
+@media (max-width: 768px) {
+    .tab-label { font-size: 11px; }
+}
+
+/* ── Alvos de toque ───────────────────────────── */
+.card-btn.btn-adicionar {
+    min-height: 44px;
+    font-size: 14px;
+}
+.carrinho-btn {
+    width: 44px;
+    height: 44px;
+}
+.combo-banner-cta,
+.batata-banner-cta {
+    min-height: 44px;
+    font-size: 14px;
+    padding: 0 14px;
+}
+.cat-pill {
+    min-height: 40px;           /* desktop: mouse */
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+}
+
+/* Campos do pedido */
+.carrinho-finalizar input,
+.carrinho-finalizar select,
+.carrinho-finalizar textarea {
+    min-height: 44px;
+    font-size: 16px;
+}
+.btn-secundario { min-height: 44px; }
+
+/* ── Movimento reduzido ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Aviso "removido · Desfazer" no carrinho */
+.barra-desfazer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin: 8px 16px; padding: 6px 6px 6px 14px;
+    background: #2b2b2b; border-radius: 12px; color: #ddd; font-size: 14px;
+}
+.barra-desfazer button {
+    min-height: 44px; padding: 0 14px; border: none; border-radius: 10px; cursor: pointer;
+    background: none; color: var(--primary-color, #45a135); font-weight: 700; font-size: 14px;
+}
+
+/* Regras mais específicas que as originais */
+.destaque-footer .card-btn.btn-adicionar.destaque-btn { font-size: 14px !important; min-height: 44px; padding: 8px 16px !important; }
+.navbar .navbar-pills .cat-pill,
+.categorias-pills .cat-pill { font-size: 14px; }
+.navbar .logo { min-height: 44px; display: flex; align-items: center; }
+
+/* Destaque no celular: preço em cima, botão embaixo (lado a lado não cabe) */
+@media (max-width: 480px) {
+    .destaque-footer { flex-wrap: wrap; row-gap: 6px; }
+    .destaque-desc { display: none; }               /* já aparece na lista abaixo */
+    .destaque-nome { overflow: visible; line-height: 1.25; }
+    .destaque-footer .card-btn.btn-adicionar.destaque-btn { flex: 1 1 100%; justify-content: center; text-align: center; }
+}
+@media (max-width: 360px) {
+    .destaque-badge { display: none; }   /* celular bem pequeno: prioriza nome, preço e botão */
+}

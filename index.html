@@ -3,7 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cardápio Virtual</title>
+    <meta name="description" content="Hambúrguer artesanal em Parnaíba-PI. Veja o cardápio, monte seu combo e peça pelo WhatsApp: entrega ou retirada.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:site_name" content="JottaV Burguer">
+    <meta property="og:title" content="JottaV Burguer · Hambúrguer artesanal em Parnaíba-PI">
+    <meta property="og:description" content="Hambúrguer artesanal em Parnaíba-PI. Veja o cardápio, monte seu combo e peça pelo WhatsApp: entrega ou retirada.">
+    <meta property="og:url" content="https://samaraalves77.github.io/jottavburguer/">
+    <meta property="og:image" content="https://samaraalves77.github.io/jottavburguer/imagens/previa_link.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#111111">
+    <title>JottaV Burguer · Hambúrguer artesanal em Parnaíba-PI</title>
     <!-- Favicon com o hamburguer pixel art -->
     <link rel="icon" type="image/png" href="assets/img/hamburguer.png">
     <link rel="stylesheet" href="assets/css/tema.css">
@@ -67,7 +79,7 @@ async function carregarLanding() {
     ];
 
     // Título
-    if (est.nome) document.title = est.nome + ' - Cardápio Virtual';
+    // Título fica o do <title> (com a cidade, melhor para o Google)
 
     // Logo
     const logoEl = document.getElementById('logo-landing');

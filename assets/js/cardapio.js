@@ -801,11 +801,14 @@ function inicializarCarrossel(secaoId, total) {
         });
     }
 
-    // Auto-play
-    let timer = setInterval(() => irPara(atual + 1), 7000);
+    // Auto-play (desligado para quem pediu menos movimento no aparelho)
+    const menosMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timer = menosMovimento ? null : setInterval(() => irPara(atual + 1), 7000);
     slides.parentElement.addEventListener('mouseenter', () => clearInterval(timer));
     slides.parentElement.addEventListener('mouseleave', () => {
-        timer = setInterval(() => irPara(atual + 1), 4000);
+        if (menosMovimento) return;
+        clearInterval(timer);
+        timer = setInterval(() => irPara(atual + 1), 7000);
     });
 
     // Touch/swipe
