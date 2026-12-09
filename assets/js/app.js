@@ -234,7 +234,7 @@ function aplicarConfigNegocio() {
     const negocio = cfg.negocio || {};
 
     // Título da página
-    if (negocio.nome) document.title = negocio.nome + ' — Cardápio';
+    // Título fica o do <title> (com a cidade, melhor para o Google)
 
     // Logo e alt da navbar
     const navLogo = document.getElementById('navbar-logo');

@@ -105,13 +105,54 @@ function alterarQuantidade(index, delta) {
     updateContadorCarrinho();
 }
 
+let ultimoRemovido = null;
+let timerDesfazer = null;
+
 function removerItem(index) {
     if (!carrinho || index < 0 || index >= carrinho.length) return;
-    carrinho.splice(index, 1);
+    const [removido] = carrinho.splice(index, 1);
+    ultimoRemovido = { item: removido, index };
     try { localStorage.setItem('carrinhoJottaV', JSON.stringify(carrinho)); } catch(e) {}
     renderizarCarrinho();
     updateContadorCarrinho();
-    showNotification('Item removido do carrinho!');
+    mostrarDesfazer(removido.nome);
+}
+
+// Aviso "Removido · Desfazer" dentro do carrinho (some em 6s)
+function mostrarDesfazer(nome) {
+    let barra = document.getElementById('barra-desfazer');
+    if (!barra) {
+        barra = document.createElement('div');
+        barra.id = 'barra-desfazer';
+        barra.className = 'barra-desfazer';
+        barra.setAttribute('role', 'status');
+        const total = document.querySelector('.carrinho-total-container');
+        if (total) total.parentNode.insertBefore(barra, total);
+        else return;
+    }
+    barra.innerHTML = '';
+    const txt = document.createElement('span');
+    txt.textContent = `${nome} removido.`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Desfazer';
+    btn.addEventListener('click', desfazerRemocao);
+    barra.append(txt, btn);
+    barra.hidden = false;
+    clearTimeout(timerDesfazer);
+    timerDesfazer = setTimeout(() => { barra.hidden = true; ultimoRemovido = null; }, 6000);
+}
+
+function desfazerRemocao() {
+    if (!ultimoRemovido) return;
+    const { item, index } = ultimoRemovido;
+    carrinho.splice(Math.min(index, carrinho.length), 0, item);
+    ultimoRemovido = null;
+    try { localStorage.setItem('carrinhoJottaV', JSON.stringify(carrinho)); } catch(e) {}
+    const barra = document.getElementById('barra-desfazer');
+    if (barra) barra.hidden = true;
+    renderizarCarrinho();
+    updateContadorCarrinho();
 }
 
 // =======================================================
@@ -206,6 +247,24 @@ function setupCheckout() {
         const limpar = () => { campo.classList.remove('campo-invalido'); limparErro(idErro); };
         campo.addEventListener('input', limpar);
         campo.addEventListener('change', limpar);
+        // Confere ao sair do campo (só se o cliente já mexeu nele)
+        campo.addEventListener('blur', () => {
+            if (!campo.dataset.tocado) return;
+            if (idCampo === 'bairro-cliente' || idCampo === 'endereco-cliente') {
+                if (tipoRecebimento !== 'entrega') return;
+            }
+            if (!campo.value.trim()) {
+                const textos = {
+                    'nome-cliente': 'Digite seu nome.',
+                    'bairro-cliente': 'Digite o bairro para a entrega.',
+                    'endereco-cliente': 'Digite rua e número para a entrega.',
+                    'forma-pagamento': 'Escolha como vai pagar.'
+                };
+                mostrarErro(idErro, idCampo, textos[idCampo]);
+            }
+        });
+        campo.addEventListener('input', () => { campo.dataset.tocado = '1'; });
+        campo.addEventListener('focus', () => { if (campo.value) campo.dataset.tocado = '1'; });
     });
     // Texto do aviso pode vir do config.json (pedido.aviso_taxa)
     const avisoCfg = window.siteConfig?.pedido?.aviso_taxa;
