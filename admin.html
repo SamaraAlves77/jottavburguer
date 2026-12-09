@@ -745,6 +745,7 @@ async function fazerLogin() {
   const hash = await sha256(senha);
   if (hash === SENHA_HASH) {
     sessionStorage.setItem('adminLogado','1');
+    sessionStorage.setItem('adminSenha', senha);
     document.getElementById('tela-login').style.display = 'none';
     document.getElementById('painel-admin').style.display = 'flex';
     conectarServidor();
@@ -754,7 +755,7 @@ async function fazerLogin() {
   }
 }
 
-function fazerLogout() { sessionStorage.removeItem('adminLogado'); location.reload(); }
+function fazerLogout() { sessionStorage.removeItem('adminLogado'); sessionStorage.removeItem('adminSenha'); location.reload(); }
 
 async function sha256(texto) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
@@ -778,7 +779,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   } catch(e) { console.error('Erro ao carregar config.json:', e); }
 
-  if (sessionStorage.getItem('adminLogado') === '1') {
+  if (sessionStorage.getItem('adminLogado') === '1' && sessionStorage.getItem('adminSenha')) {
     document.getElementById('tela-login').style.display = 'none';
     document.getElementById('painel-admin').style.display = 'flex';
     await conectarServidor();
@@ -807,7 +808,7 @@ async function ghGet(caminho) {
   const r = await fetch('/api/github', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ caminho: `SamaraAlves77/jottavburguer/contents/${caminho}`, metodo: 'GET' })
+    body: JSON.stringify({ senha: sessionStorage.getItem('adminSenha') || '', caminho: `SamaraAlves77/jottavburguer/contents/${caminho}`, metodo: 'GET' })
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.message || 'Erro ao buscar ' + caminho);
@@ -819,7 +820,7 @@ async function ghPut(caminho, conteudo, sha, mensagem = 'Admin: atualização') 
   const r = await fetch('/api/github', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ caminho: `SamaraAlves77/jottavburguer/contents/${caminho}`, metodo: 'PUT', payload })
+    body: JSON.stringify({ senha: sessionStorage.getItem('adminSenha') || '', caminho: `SamaraAlves77/jottavburguer/contents/${caminho}`, metodo: 'PUT', payload })
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.message || 'Erro ao salvar ' + caminho);
@@ -844,7 +845,7 @@ async function ghUploadImagem(nomeArquivo, base64Data) {
   const r = await fetch('/api/github', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ caminho: `SamaraAlves77/jottavburguer/contents/${caminho}`, metodo: 'PUT', payload })
+    body: JSON.stringify({ senha: sessionStorage.getItem('adminSenha') || '', caminho: `SamaraAlves77/jottavburguer/contents/${caminho}`, metodo: 'PUT', payload })
   });
   const data = await r.json();
   if (!r.ok) throw new Error(data.message || 'Erro no upload');
@@ -857,7 +858,7 @@ async function conectarServidor() {
     const r = await fetch('/api/github', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caminho: 'SamaraAlves77/jottavburguer/contents/data/config.json', metodo: 'GET' })
+      body: JSON.stringify({ senha: sessionStorage.getItem('adminSenha') || '', caminho: 'SamaraAlves77/jottavburguer/contents/data/config.json', metodo: 'GET' })
     });
     if (r.ok) {
       setStatus('✅ Conectado!', 'ok');
