@@ -473,3 +473,39 @@
 .qtd-valor { min-width: 22px; text-align: center; font-weight: 700; }
 .carrinho-item .item-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .carrinho-item .remover-item { width: 44px; height: 44px; }
+
+/* ══════════════════════════════════════
+   PEDIDO ORGANIZADO (entrega/retirada, obrigatórios, depois de enviar)
+══════════════════════════════════════ */
+.tipo-recebimento { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.tipo-btn {
+    min-height: 48px; padding: 10px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.12); border-radius: var(--radius-md);
+    background: var(--option-background); color: var(--text-muted);
+    font-size: 0.9em; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.tipo-btn.ativo { border-color: var(--primary-color); color: #fff; background: rgba(69,161,53,.15); }
+.tipo-btn i { color: var(--primary-color); }
+
+.campo-label { display: block; color: var(--text-color); font-size: 0.85em; font-weight: 600; margin: 6px 0 4px; }
+.obrigatorio { color: #e53935; }
+.carrinho-finalizar input.campo-invalido,
+.carrinho-finalizar select.campo-invalido { border-color: #e53935; }
+.campo-erro { color: #ff6b6b; font-size: 0.8em; margin: -4px 0 6px; min-height: 0; }
+.campo-erro:empty { display: none; }
+#localizacao-status:empty { display: none; }
+
+.carrinho-finalizar .aviso-taxa-entrega { margin: 14px 0 0; font-size: 0.88em; }
+.carrinho-finalizar [hidden], .pedido-enviado[hidden], [hidden] { display: none !important; }
+
+.pedido-enviado { padding: 24px 20px 20px; text-align: center; }
+.pedido-enviado-ico { font-size: 2.6em; }
+.pedido-enviado h4 { color: var(--text-color); font-size: 1.1em; margin: 8px 0; }
+.pedido-enviado p { color: #e0aa55; font-size: 0.92em; line-height: 1.5; margin-bottom: 16px; }
+.btn-secundario.btn-centro { justify-content: center; text-align: center; margin-bottom: 8px; min-height: 44px; }
+#btn-concluir-pedido {
+    width: 100%; min-height: 48px; margin-top: 6px; border: none; cursor: pointer;
+    border-radius: var(--radius-md); background: var(--primary-color); color: #fff;
+    font-size: 0.95em; font-weight: 700;
+}
