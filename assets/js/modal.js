@@ -36,6 +36,8 @@ function updateContadorCarrinho() {
     const totalItens = (carrinho || []).reduce((acc, item) => acc + (item.quantidade || 0), 0);
     if (contadorCarrinho) contadorCarrinho.textContent = totalItens;
     if (fabContadorCarrinho) fabContadorCarrinho.textContent = totalItens;
+    // Contador da barra de baixo (celular), criada pelo navbar.js
+    if (typeof window.atualizarContadorCarrinho === 'function') window.atualizarContadorCarrinho(totalItens);
 }
 
 function renderizarCarrinho() {
@@ -78,13 +80,29 @@ function renderizarCarrinho() {
                 ${adicionaisHTML}
             </div>
             <div class="item-controles">
-                <button class="remover-item" onclick="removerItem(${index})"><i class="fas fa-trash"></i></button>
+                <div class="qtd-controle">
+                    <button class="qtd-btn" onclick="alterarQuantidade(${index}, -1)" aria-label="Tirar um de ${item.nome}">−</button>
+                    <span class="qtd-valor">${item.quantidade}</span>
+                    <button class="qtd-btn" onclick="alterarQuantidade(${index}, 1)" aria-label="Mais um de ${item.nome}">+</button>
+                </div>
+                <button class="remover-item" onclick="removerItem(${index})" aria-label="Remover ${item.nome}"><i class="fas fa-trash"></i></button>
             </div>
         `;
         carrinhoItensContainer.appendChild(itemDiv);
     });
 
     carrinhoTotalSpan.textContent = formatarMoeda(totalCarrinho);
+}
+
+function alterarQuantidade(index, delta) {
+    const item = carrinho[index];
+    if (!item) return;
+    const nova = (item.quantidade || 1) + delta;
+    if (nova <= 0) { removerItem(index); return; }
+    item.quantidade = nova;
+    try { localStorage.setItem('carrinhoJottaV', JSON.stringify(carrinho)); } catch(e) {}
+    renderizarCarrinho();
+    updateContadorCarrinho();
 }
 
 function removerItem(index) {
@@ -160,7 +178,10 @@ function finalizarPedido() {
     const nome = nomeInput ? nomeInput.value.trim() : '';
     const bairro = bairroInput ? bairroInput.value.trim() : '';
     const endereco = enderecoInput ? enderecoInput.value.trim() : '';
-    const pagamento = pagamentoSelect ? pagamentoSelect.value : '';
+    // Usa o texto da opção (com acento), ex.: "Cartão de Débito"
+    const pagamento = (pagamentoSelect && pagamentoSelect.value)
+        ? pagamentoSelect.selectedOptions[0].textContent.trim()
+        : '';
     const observacoes = observacoesInput ? observacoesInput.value.trim() : '';
 
     // Usa config.json se disponível
@@ -215,7 +236,7 @@ function finalizarPedido() {
 
     mensagem += `${SEP}\n`;
     mensagem += `${LBL_TOTAL} R$ ${formatarMoeda(totalPedido)}\n`;
-    mensagem += `${LBL_PAG} ${pagamento ? pagamento.replace('_', ' ').toUpperCase() : 'Não escolhido'}\n`;
+    mensagem += `${LBL_PAG} ${pagamento || 'Não escolhido'}\n`;
 
     if (observacoes) {
         mensagem += `${LBL_OBS} ${observacoes}\n`;
